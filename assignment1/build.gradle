@@ -1,0 +1,43 @@
+plugins {
+    id 'java'
+    id 'application'
+    id 'eclipse'
+    id 'idea'
+    id "io.github.reyerizo.gradle.jcstress" version "0.8.15"
+    id "org.openjfx.javafxplugin" version "0.0.13"
+}
+
+sourceCompatibility = '17'
+
+dependencies {
+    implementation 'net.jcip:jcip-annotations:1.0'
+
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.9.1'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.9.1'
+}
+
+java.toolchain {
+    languageVersion.set(JavaLanguageVersion.of(17))
+}
+
+javafx {
+    modules = ['javafx.base', 'javafx.controls']
+}
+
+configurations {
+    jcstress.extendsFrom implementation
+}
+
+repositories {
+    mavenCentral()
+}
+
+run {
+    args = ["GUI", "src/main/resources/data", "txt"]
+}
+
+test {
+    useJUnitPlatform()
+}
+
+mainClassName = 'de.uniba.wiai.dsg.pks.assignment.Main'

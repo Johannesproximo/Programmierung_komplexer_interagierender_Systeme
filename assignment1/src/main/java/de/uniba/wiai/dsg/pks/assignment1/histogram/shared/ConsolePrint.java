@@ -7,12 +7,12 @@ import java.nio.file.Path;
 public class ConsolePrint {
 
     public static void printProcessedFile(long lineNumber, Path filePath){
-        System.out.format("N:%d - %s finished!", lineNumber, filePath.toString());
+        System.out.format("N:%d - File %s finished!\n", lineNumber, filePath.toString());
     }
 
-    public static void printProcessedDirectory(long linenNumber, Path directoryPath, Histogram histogram){
-        System.out.format("N:%d\t\tDirectory %s\n\t\t[distr=%s,\n\t\t lines=%d, files=%d, processedFiles=%d, directories=%d]\n",
-                linenNumber,
+    public static void printProcessedDirectory(long lineNumber, Path directoryPath, Histogram histogram){
+        System.out.format("N:%d\tDirectory %s finished\n\t\t[distr=%s,\n\t\t lines=%d, files=%d, processedFiles=%d, directories=%d]\n",
+                lineNumber,
                 directoryPath,
                 convertArrayToString(histogram.getDistribution()),
                 histogram.getLines(),

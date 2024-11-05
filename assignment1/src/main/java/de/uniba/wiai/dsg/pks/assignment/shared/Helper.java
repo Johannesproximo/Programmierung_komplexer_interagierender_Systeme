@@ -4,7 +4,9 @@ public class Helper {
 
 
 
-    public int Zahlen(){}
+    public int Zahlen(){
+        return 1;
+    }
 
 
 

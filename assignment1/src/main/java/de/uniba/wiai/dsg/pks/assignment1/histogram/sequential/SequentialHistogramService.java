@@ -71,7 +71,7 @@ public class SequentialHistogramService implements HistogramService {
 
 				ConsolePrint.printProcessedDirectory(commandLineNumber++, currentDirectory, directoryHistogram);
 
-				generalHistogram.updateHistogram(null, 0,
+				directoryHistogram.updateHistogram(null, 0,
 						0, 1, 0);
 				generalHistogram.add(directoryHistogram);
 

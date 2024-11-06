@@ -10,6 +10,8 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.Objects;
 
+import static de.uniba.wiai.dsg.pks.assignment.shared.Helper.scanDirectoryTree;
+
 public class SequentialHistogramService implements HistogramService {
 
 	public SequentialHistogramService() {

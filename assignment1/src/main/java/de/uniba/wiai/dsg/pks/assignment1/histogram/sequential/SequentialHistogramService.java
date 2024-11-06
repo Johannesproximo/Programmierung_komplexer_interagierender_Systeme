@@ -35,11 +35,12 @@ public class SequentialHistogramService implements HistogramService {
 			throw new HistogramServiceException("Root directory does not exist or is not a directory: " + rootDirectory);
 		}
 
-		Histogram histogram = new Histogram();
+		Histogram Finalhistogram = new Histogram();
 
-		Helper.scanDirectoryTree(histogram, rootDirectory, fileExtension);
+		Histogram histogram = scanDirectoryTree(rootDirectory, fileExtension);
 
-
+		// Addieren der Histogramme
+		return Finalhistogram;
 
 		// throw new UnsupportedOperationException("Implement here");
 	}

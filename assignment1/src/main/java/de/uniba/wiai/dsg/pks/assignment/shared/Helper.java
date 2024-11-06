@@ -18,14 +18,19 @@ public class Helper {
     }
 
 
-    public static void scanDirectoryTree(Histogram histogram, String DIRECTORY_PATH, String FILE_EXTENSION_STRING) throws HistogramServiceException {
+    public static Histogram scanDirectoryTree(String DIRECTORY_PATH, String FILE_EXTENSION_STRING) throws HistogramServiceException {
+        Histogram histogram = new Histogram();
         histogram.incrementFiles();
 
         Path folder = Paths.get(DIRECTORY_PATH);
         try (DirectoryStream<Path> stream = Files.newDirectoryStream(folder)) {
             for (Path path : stream) {
                 if (Files.isDirectory(path)) {
-                    scanDirectoryTree(histogram, path.toString(), FILE_EXTENSION_STRING);
+                    // Start new scanDirectoryTree
+                    Histogram histogramRecursiv = new Histogram();
+                    histogramRecursiv = scanDirectoryTree(path.toString(), FILE_EXTENSION_STRING);
+                    // Addieren der Histogramme
+
                 } else if (Files.isRegularFile(path)) {
                     if (path.getFileName().toString().endsWith(FILE_EXTENSION_STRING)) {
                         List<String> lines = Files.readAllLines(path,
@@ -37,7 +42,7 @@ public class Helper {
         } catch (IOException e) {
             throw new HistogramServiceException("Error in scan Directory" + e);
         }
-
+        return histogram;
     }
 
 }

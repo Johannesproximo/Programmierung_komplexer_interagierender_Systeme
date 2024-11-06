@@ -48,6 +48,8 @@ public class Histogram implements Serializable {
 		this.files = files;
 	}
 
+	public void incrementFiles(){this.files++;}
+
 	public long getDirectories() {
 		return directories;
 	}

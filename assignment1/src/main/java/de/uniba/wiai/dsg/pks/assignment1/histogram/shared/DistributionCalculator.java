@@ -9,7 +9,7 @@ public class DistributionCalculator {
             'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z'
     };
 
-    public static long[] calculateDistributionInFile(List<String> fileContent){
+    public static long[] calculateDistributionInFile(List<String> fileContent) throws InterruptedException{
 
         long[] charDistribution = new long[26];
 
@@ -17,6 +17,9 @@ public class DistributionCalculator {
         for(String line : fileContent){
             int letterIndex = 0;
             for(char letter : alphabet){
+                if(Thread.currentThread().isInterrupted()){
+                    throw new InterruptedException("Thread was interrupted in calculateDistribution-Method!");
+                }
                 charDistribution[letterIndex] += line.toLowerCase().chars().filter(ch -> ch == letter).count();
                 letterIndex++;
             }

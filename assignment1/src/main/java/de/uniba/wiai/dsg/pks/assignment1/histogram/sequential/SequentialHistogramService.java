@@ -26,6 +26,8 @@ public class SequentialHistogramService implements HistogramService {
 	@Override
 	public Histogram calculateHistogram(String rootDirectory, String fileExtension) throws HistogramServiceException {
 
+		//Todo: check input
+
 		Histogram generalHistogram = new Histogram();
 		Queue<Path> directoryQueue = new ArrayDeque<>();
 		Path rootFolder = Paths.get(rootDirectory);
@@ -33,16 +35,12 @@ public class SequentialHistogramService implements HistogramService {
 		long commandLineNumber = 1;
 
 		while(!directoryQueue.isEmpty()){
+
 			//take next directory
 			Path currentDirectory = directoryQueue.poll();
 			Histogram directoryHistogram = new Histogram();
 
-
 			try(DirectoryStream<Path> stream = Files.newDirectoryStream(currentDirectory)){
-
-				//update number of processed directories
-				long oldDirectoriesValue = generalHistogram.getDirectories();
-				generalHistogram.setDirectories(++oldDirectoriesValue);
 
 				for(Path file : stream){
 					if(Files.isDirectory(file)){
@@ -50,13 +48,14 @@ public class SequentialHistogramService implements HistogramService {
 					}
 					else{
 						if(file.getFileName().toString().endsWith(fileExtension)){
-							List<String> linesInFile = Files.readAllLines(file, StandardCharsets.UTF_8);
 
+							List<String> linesInFile = Files.readAllLines(file, StandardCharsets.UTF_8);
 							long[] distributionInFile = DistributionCalculator.calculateDistributionInFile(linesInFile);
 
 							directoryHistogram.updateHistogram(
 									distributionInFile, 1, 1,
 									0, linesInFile.size());
+
 							ConsolePrint.printProcessedFile(commandLineNumber++, file);
 						}
 						else{
@@ -69,16 +68,16 @@ public class SequentialHistogramService implements HistogramService {
 					}
 				}
 
-				ConsolePrint.printProcessedDirectory(commandLineNumber++, currentDirectory, directoryHistogram);
-
 				directoryHistogram.updateHistogram(null, 0,
 						0, 1, 0);
 				generalHistogram.add(directoryHistogram);
+				ConsolePrint.printProcessedDirectory(commandLineNumber++, currentDirectory, generalHistogram);
 
 			}
-			catch(IOException exc){
-				exc.printStackTrace();
+			catch(IOException | InterruptedException exc){
+				throw new HistogramServiceException(exc);
 			}
+
 		}
 
 		return generalHistogram;

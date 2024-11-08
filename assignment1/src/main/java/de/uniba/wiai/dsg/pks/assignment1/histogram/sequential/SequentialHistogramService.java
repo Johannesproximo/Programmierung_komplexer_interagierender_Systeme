@@ -24,23 +24,23 @@ public class SequentialHistogramService implements HistogramService {
 	@Override
 	public Histogram calculateHistogram(String rootDirectory, String fileExtension) throws HistogramServiceException {
 
+		// Validate input
 		Objects.requireNonNull(rootDirectory, "Root directory should not be null");
 		Objects.requireNonNull(fileExtension, "File extension should not be null");
 
-		Path rootDirectoryPath;
+		Path rootFolder;
 		try{
-			rootDirectoryPath = Path.of(rootDirectory);
+			rootFolder = Path.of(rootDirectory);
 		}catch (InvalidPathException e){
 			throw new HistogramServiceException("Invalid root directory path: " + rootDirectory, e);
 		}
 
-		if(Files.notExists(rootDirectoryPath) || !Files.isDirectory(rootDirectoryPath) ){
+		if(Files.notExists(rootFolder) || !Files.isDirectory(rootFolder) ){
 			throw new HistogramServiceException("Root directory does not exist or is not a directory: " + rootDirectory);
 		}
 
 		Histogram generalHistogram = new Histogram();
 		Queue<Path> directoryQueue = new ArrayDeque<>();
-		Path rootFolder = Paths.get(rootDirectory);
 		directoryQueue.add(rootFolder);
 		long commandLineNumber = 1;
 
@@ -80,6 +80,7 @@ public class SequentialHistogramService implements HistogramService {
 
 				directoryHistogram.updateHistogram(null, 0,
 						0, 1, 0);
+
 				generalHistogram.add(directoryHistogram);
 				ConsolePrint.printProcessedDirectory(commandLineNumber++, currentDirectory, generalHistogram);
 

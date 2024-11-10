@@ -48,7 +48,7 @@ public class LowlevelHistogramService implements HistogramService {
 			while(!directoryQueue.isEmpty()){
 				//take next directory
 				Path currentDirectory = directoryQueue.poll();
-				Thread thread=new LowLevelVerzeichnisThread(queue,currentDirectory);
+				Thread thread=new LowLevelVerzeichnisThread(queue,currentDirectory,fileExtension);
 				thread.start();
 				threads.add(thread);
 				try(DirectoryStream<Path> stream = Files.newDirectoryStream(currentDirectory)) {

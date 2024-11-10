@@ -36,11 +36,10 @@ public class LowlevelHistogramService implements HistogramService {
 		if(Files.notExists(rootDirectoryPath) || !Files.isDirectory(rootDirectoryPath) ){
 			throw new HistogramServiceException("Root directory does not exist or is not a directory: " + rootDirectory);
 		}
-
-		LowLevelBlockingQueueAndManger queue=new LowLevelBlockingQueueAndManger();
+		LowLevelDataStorage dataStorage=new LowLevelDataStorage();
 		List<Thread> threads=new ArrayList<>();
-		LowLevelAusgabeThread ausgabeThread=new LowLevelAusgabeThread(queue);
-		Histogram generalHistogram = new Histogram();
+		LowLevelAusgabeThread ausgabeThread=new LowLevelAusgabeThread(dataStorage);
+
 		Queue<Path> directoryQueue = new ArrayDeque<>();
 		directoryQueue.add(rootDirectoryPath);
 		try {
@@ -48,7 +47,7 @@ public class LowlevelHistogramService implements HistogramService {
 			while(!directoryQueue.isEmpty()){
 				//take next directory
 				Path currentDirectory = directoryQueue.poll();
-				Thread thread=new LowLevelVerzeichnisThread(queue,currentDirectory,fileExtension);
+				Thread thread=new LowLevelVerzeichnisThread(dataStorage,currentDirectory,fileExtension);
 				thread.start();
 				threads.add(thread);
 				try(DirectoryStream<Path> stream = Files.newDirectoryStream(currentDirectory)) {
@@ -72,10 +71,11 @@ public class LowlevelHistogramService implements HistogramService {
 			}
 
 			//finale Ausgabe
-			queue.finalMessage(rootDirectoryPath);
+			dataStorage.finalMessage(rootDirectoryPath);
+			ausgabeThread.join();
 
 			//get Histogram
-			return queue.getCurrentHistogram();
+			return dataStorage.getCurrentHistogram();
 
 
 		}catch (InterruptedException e){

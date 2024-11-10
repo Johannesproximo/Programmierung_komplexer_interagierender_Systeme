@@ -1,27 +1,30 @@
 package de.uniba.wiai.dsg.pks.assignment1.histogram.threaded.lowlevel;
 
 import de.uniba.wiai.dsg.pks.assignment1.histogram.shared.ConsolePrint;
+import de.uniba.wiai.dsg.pks.assignment1.histogram.shared.PrintMessage;
+import de.uniba.wiai.dsg.pks.assignment1.histogram.shared.PrintType;
 
 public class LowLevelAusgabeThread extends Thread{
 
-    private LowLevelBlockingQueueAndManger queue;
+    private LowLevelDataStorage dataStorage;
 
-    public LowLevelAusgabeThread(LowLevelBlockingQueueAndManger blockingQueue){
-        queue=blockingQueue;
+    public LowLevelAusgabeThread(LowLevelDataStorage blockingQueue){
+        dataStorage =blockingQueue;
     }
 
     @Override
     public void run(){
         try {
             int number=1;
-            PrintMessage message=queue.getMessage();
-            while (message.getType()!=PrintType.Final){
+            PrintMessage message= dataStorage.getMessage();
+            while (message.getType()!= PrintType.Final){
                 if (message.getType()==PrintType.File){
                     ConsolePrint.printProcessedFile(number,message.getPath());
                 }else {
                     ConsolePrint.printProcessedDirectory(number,message.getPath(),message.getData());
                     }
                 number++;
+                message= dataStorage.getMessage();
 
             }
         }catch (InterruptedException e){

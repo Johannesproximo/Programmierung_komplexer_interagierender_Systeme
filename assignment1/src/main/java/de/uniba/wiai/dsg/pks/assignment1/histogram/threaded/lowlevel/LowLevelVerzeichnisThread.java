@@ -1,8 +1,6 @@
 package de.uniba.wiai.dsg.pks.assignment1.histogram.threaded.lowlevel;
 
 import de.uniba.wiai.dsg.pks.assignment.model.Histogram;
-import de.uniba.wiai.dsg.pks.assignment.model.HistogramServiceException;
-import de.uniba.wiai.dsg.pks.assignment1.histogram.shared.ConsolePrint;
 import de.uniba.wiai.dsg.pks.assignment1.histogram.shared.DistributionCalculator;
 
 import java.io.IOException;
@@ -14,13 +12,13 @@ import java.util.List;
 
 public class LowLevelVerzeichnisThread extends Thread {
 
-    private LowLevelBlockingQueueAndManger queue;
+    private LowLevelDataStorage dataStorage;
     private Path directory;
     private String fileExtension;
 
-    public LowLevelVerzeichnisThread(LowLevelBlockingQueueAndManger blockingQueue, Path path, String fileExtension) {
-        directory = path;
-        queue = blockingQueue;
+    public LowLevelVerzeichnisThread(LowLevelDataStorage dataStorage, Path path, String fileExtension) {
+        this.directory = path;
+        this.dataStorage = dataStorage;
     }
 
     @Override
@@ -41,18 +39,18 @@ public class LowLevelVerzeichnisThread extends Thread {
                             distributionInFile, 1, 1,
                             0, linesInFile.size());
 
-                    queue.fileFinishedMessage(file);
+                    dataStorage.fileFinishedMessage(file);
                 } else {
                     directoryHistogram.updateHistogram(
                             null, 1, 0,
                             0, 0);
-                    queue.fileFinishedMessage(file);
+                    dataStorage.fileFinishedMessage(file);
                 }
             }
 
             directoryHistogram.updateHistogram(null, 0,
                     0, 1, 0);
-            queue.directoryFinishedMessage(directory, directoryHistogram);
+            dataStorage.directoryFinishedMessage(directory, directoryHistogram);
         } catch (IOException | InterruptedException end) {
         }
     }

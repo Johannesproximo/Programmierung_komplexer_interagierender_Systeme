@@ -61,9 +61,9 @@ public class HistogramThread extends Thread {
                 if (!Thread.currentThread().isInterrupted()) {
                     // New Thread for each directory in directoryQueue
                     Path currentDirectory = directoryQueue.take();
-                    DirectoryThread DirectoryThread = new DirectoryThread(directoryQueue, printQueue, currentDirectory, fileExtension);
-                    DirectoryThread.start();
-                    threads.add(DirectoryThread);
+                    DirectoryThread directoryThread = new DirectoryThread(directoryQueue, printQueue, currentDirectory, fileExtension);
+                    directoryThread.start();
+                    threads.add(directoryThread);
                     // needs to wait to fill directoryQueue at the beginning
                     if (directoryQueue.isEmpty() && !Thread.currentThread().isInterrupted()) {
                         sleep(500);
@@ -74,7 +74,7 @@ public class HistogramThread extends Thread {
             }
 
             // wait until PrintThread finish for final result (printThread managed generalHistogram)
-            if (!Thread.currentThread().isInterrupted() & printThread.isAlive()) {
+            if (!Thread.currentThread().isInterrupted() && printThread.isAlive()) {
                 printThread.join();
             }
         } catch (InterruptedException e) {

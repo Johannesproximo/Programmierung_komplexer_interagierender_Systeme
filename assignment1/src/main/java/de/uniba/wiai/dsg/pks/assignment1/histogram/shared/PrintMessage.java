@@ -1,4 +1,4 @@
-package de.uniba.wiai.dsg.pks.assignment1.histogram.threaded.lowlevel;
+package de.uniba.wiai.dsg.pks.assignment1.histogram.shared;
 
 import de.uniba.wiai.dsg.pks.assignment.model.Histogram;
 

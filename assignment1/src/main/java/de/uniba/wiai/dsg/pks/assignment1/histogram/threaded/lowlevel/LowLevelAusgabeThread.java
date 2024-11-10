@@ -24,7 +24,6 @@ public class LowLevelAusgabeThread extends Thread{
                 number++;
 
             }
-            // TODO: Wenn Final Message implementier ist weiter machen
         }catch (InterruptedException e){
             //Exception is ignored but the Thread is ended.
         }

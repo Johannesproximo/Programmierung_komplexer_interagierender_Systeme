@@ -14,7 +14,6 @@ import java.util.concurrent.TimeUnit;
 public class PrintThread extends Thread {
     @GuardedBy(value = "BlockingQueue")
     private final BlockingQueue<Object> printQueue;
-    @GuardedBy(value = "final")
     private final Histogram generalHistogram = new Histogram();
     private long commandLineNumber = 1;
 
@@ -22,6 +21,7 @@ public class PrintThread extends Thread {
         super("PrintThread");
         this.printQueue = printQueue;
     }
+
 
     public Histogram getHistogram() {
         Histogram histogramCopy = new Histogram();
@@ -33,11 +33,8 @@ public class PrintThread extends Thread {
     public void run() {
         try {
             while (!Thread.currentThread().isInterrupted()) {
-                // If printQueue is empty wait 1 Second until leave the while loop and terminate the Thread
-                Object temp = printQueue.poll(1, TimeUnit.SECONDS);
-                if (temp == null) {
-                    break;
-                }
+                // If printQueue is empty for 1 Second -> leave the while loop and terminate the Thread
+                Object temp = printQueue.take();
 
                 Object[] tempArray = (Object[]) temp;
 

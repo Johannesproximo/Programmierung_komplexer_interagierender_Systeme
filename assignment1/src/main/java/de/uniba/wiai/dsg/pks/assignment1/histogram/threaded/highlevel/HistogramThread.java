@@ -5,6 +5,8 @@ import de.uniba.wiai.dsg.pks.assignment.model.HistogramServiceException;
 import net.jcip.annotations.GuardedBy;
 import net.jcip.annotations.ThreadSafe;
 
+import java.io.IOException;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
@@ -12,14 +14,15 @@ import java.util.LinkedList;
 import java.util.Objects;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
 
 
 @ThreadSafe
 public class HistogramThread extends Thread {
     @GuardedBy(value = "BlockingQueue")
-    private final BlockingQueue<Object> printQueue = new ArrayBlockingQueue<>(50);
+    private final BlockingQueue<Object> printQueue = new LinkedBlockingQueue<>();
     @GuardedBy(value = "BlockingQueue")
-    private final BlockingQueue<Path> directoryQueue = new ArrayBlockingQueue<>(50);
+    private final BlockingQueue<Path> directoryQueue = new LinkedBlockingQueue<>();
     @GuardedBy(value = "final")
     private final Path rootFolder;
     @GuardedBy(value = "final")
@@ -52,7 +55,7 @@ public class HistogramThread extends Thread {
     @Override
     public void run() {
         printThread.start();
-        LinkedList<Thread> threads = new LinkedList<>();
+        LinkedList<Thread> directoryThreads = new LinkedList<>();
 
         try {
             directoryQueue.put(rootFolder);
@@ -61,26 +64,35 @@ public class HistogramThread extends Thread {
                 if (!Thread.currentThread().isInterrupted()) {
                     // New Thread for each directory in directoryQueue
                     Path currentDirectory = directoryQueue.take();
-                    DirectoryThread directoryThread = new DirectoryThread(directoryQueue, printQueue, currentDirectory, fileExtension);
+                    DirectoryThread directoryThread = new DirectoryThread(printQueue, currentDirectory, fileExtension);
                     directoryThread.start();
-                    threads.add(directoryThread);
-                    // needs to wait to fill directoryQueue at the beginning
-                    if (directoryQueue.isEmpty() && !Thread.currentThread().isInterrupted()) {
-                        sleep(500);
+                    directoryThreads.add(directoryThread);
+
+                    try (DirectoryStream<Path> stream = Files.newDirectoryStream(currentDirectory)) {
+                        for (Path file : stream) {
+                            if (Thread.currentThread().isInterrupted()) {
+                                break;
+                            }
+                            if (Files.isDirectory(file)) {
+                                directoryQueue.put(file);
+                            }
+                        }
                     }
                 } else {
                     break;
                 }
             }
 
-            // wait until PrintThread finish for final result (printThread managed generalHistogram)
-            if (!Thread.currentThread().isInterrupted() && printThread.isAlive()) {
-                printThread.join();
+            // terminate printThread
+            while(!printQueue.isEmpty()) {
+                sleep(100);
             }
-        } catch (InterruptedException e) {
+            printThread.interrupt();
+
+        } catch (InterruptedException | IOException e) {
             Thread.currentThread().interrupt();
-            for (Thread tread : threads) {
-                tread.interrupt();
+            for (Thread directoryThread : directoryThreads) {
+                directoryThread.interrupt();
             }
         }
     }

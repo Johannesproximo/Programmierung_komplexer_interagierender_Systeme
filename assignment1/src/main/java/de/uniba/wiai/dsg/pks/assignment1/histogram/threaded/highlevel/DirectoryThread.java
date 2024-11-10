@@ -18,8 +18,6 @@ import java.util.concurrent.BlockingQueue;
 @ThreadSafe
 public class DirectoryThread extends Thread {
     @GuardedBy(value="BlockingQueue")
-    private final BlockingQueue<Path> directoryQueue;
-    @GuardedBy(value="BlockingQueue")
     private final BlockingQueue<Object> printQueue;
 
     @GuardedBy(value="final")
@@ -32,10 +30,9 @@ public class DirectoryThread extends Thread {
 
 
 
-    public DirectoryThread(BlockingQueue<Path> directoryQueue, BlockingQueue<Object> printQueue, Path currentDirectory, String fileExtension) {
+    public DirectoryThread(BlockingQueue<Object> printQueue, Path currentDirectory, String fileExtension) {
         super("DictionaryThread");
 
-        this.directoryQueue = directoryQueue;
         this.printQueue = printQueue;
 
         this.currentDirectory = currentDirectory;
@@ -50,7 +47,10 @@ public class DirectoryThread extends Thread {
                         return;
                     }
                     if (Files.isDirectory(file)) {
-                        directoryQueue.put(file);
+                        directoryHistogram.updateHistogram(null, 0,
+                                0, 1, 0);
+                        Object[] temp = {"file", file};
+                        printQueue.put(temp);
                     } else {
                         if (file.getFileName().toString().endsWith(fileExtension)) {
 

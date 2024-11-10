@@ -12,7 +12,6 @@ import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.LinkedList;
 import java.util.Objects;
-import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 
@@ -61,6 +60,7 @@ public class HistogramThread extends Thread {
             directoryQueue.put(rootFolder);
 
             while (!directoryQueue.isEmpty()) {
+
                 if (!Thread.currentThread().isInterrupted()) {
                     // New Thread for each directory in directoryQueue
                     Path currentDirectory = directoryQueue.take();
@@ -68,23 +68,14 @@ public class HistogramThread extends Thread {
                     directoryThread.start();
                     directoryThreads.add(directoryThread);
 
-                    try (DirectoryStream<Path> stream = Files.newDirectoryStream(currentDirectory)) {
-                        for (Path file : stream) {
-                            if (Thread.currentThread().isInterrupted()) {
-                                break;
-                            }
-                            if (Files.isDirectory(file)) {
-                                directoryQueue.put(file);
-                            }
-                        }
-                    }
+                    scanForDirectory(currentDirectory, directoryQueue);
                 } else {
                     break;
                 }
             }
 
             // terminate printThread
-            while(!printQueue.isEmpty()) {
+            while (!printQueue.isEmpty()) {
                 sleep(100);
             }
             printThread.interrupt();
@@ -93,6 +84,19 @@ public class HistogramThread extends Thread {
             Thread.currentThread().interrupt();
             for (Thread directoryThread : directoryThreads) {
                 directoryThread.interrupt();
+            }
+        }
+    }
+
+    private void scanForDirectory(Path currentDirectory, BlockingQueue<Path> directoryQueue) throws IOException, InterruptedException {
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(currentDirectory)) {
+            for (Path file : stream) {
+                if (Thread.currentThread().isInterrupted()) {
+                    throw new InterruptedException();
+                }
+                if (Files.isDirectory(file)) {
+                    directoryQueue.put(file);
+                }
             }
         }
     }

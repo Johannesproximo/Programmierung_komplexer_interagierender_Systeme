@@ -43,36 +43,34 @@ public class DirectoryThread extends Thread {
     public void run() {
         try (DirectoryStream<Path> stream = Files.newDirectoryStream(currentDirectory)) {
             for (Path file : stream) {
+
                 if (Thread.currentThread().isInterrupted()) {
                     return;
                 }
+
                 if (Files.isDirectory(file)) {
-                    directoryHistogram.updateHistogram(null, 0,
-                            0, 1, 0);
+                    continue;
+                }
+
+                if (file.getFileName().toString().endsWith(fileExtension)) {
+                    List<String> linesInFile = Files.readAllLines(file, StandardCharsets.UTF_8);
+                    long[] distributionInFile = DistributionCalculator.calculateDistributionInFile(linesInFile);
+
+                    directoryHistogram.updateHistogram(
+                            distributionInFile, 1, 1,
+                            0, linesInFile.size());
 
                     PrintMessage messageParameter = new PrintMessage(PrintType.File, file, null);
                     printQueue.put(messageParameter);
                 } else {
-                    if (file.getFileName().toString().endsWith(fileExtension)) {
+                    directoryHistogram.updateHistogram(
+                            null, 1, 0,
+                            0, 0);
 
-                        List<String> linesInFile = Files.readAllLines(file, StandardCharsets.UTF_8);
-                        long[] distributionInFile = DistributionCalculator.calculateDistributionInFile(linesInFile);
-
-                        directoryHistogram.updateHistogram(
-                                distributionInFile, 1, 1,
-                                0, linesInFile.size());
-
-                        PrintMessage messageParameter = new PrintMessage(PrintType.File, file, null);
-                        printQueue.put(messageParameter);
-                    } else {
-                        directoryHistogram.updateHistogram(
-                                null, 1, 0,
-                                0, 0);
-
-                        PrintMessage messageParameter = new PrintMessage(PrintType.File, file, null);
-                        printQueue.put(messageParameter);
-                    }
+                    PrintMessage messageParameter = new PrintMessage(PrintType.File, file, null);
+                    printQueue.put(messageParameter);
                 }
+
             }
             directoryHistogram.updateHistogram(null, 0,
                     0, 1, 0);

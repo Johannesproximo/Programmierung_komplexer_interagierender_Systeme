@@ -19,6 +19,7 @@ public class LowLevelVerzeichnisThread extends Thread {
     public LowLevelVerzeichnisThread(LowLevelDataStorage dataStorage, Path path, String fileExtension) {
         this.directory = path;
         this.dataStorage = dataStorage;
+        this.fileExtension=fileExtension;
     }
 
     @Override

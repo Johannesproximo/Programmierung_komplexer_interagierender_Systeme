@@ -1,5 +1,6 @@
 package de.uniba.wiai.dsg.pks.assignment1.histogram.threaded.highlevel;
 
+import de.uniba.wiai.dsg.pks.assignment1.histogram.threaded.highlevel.PrintThread;
 import de.uniba.wiai.dsg.pks.assignment.model.Histogram;
 import de.uniba.wiai.dsg.pks.assignment.model.HistogramServiceException;
 import net.jcip.annotations.GuardedBy;
@@ -27,7 +28,7 @@ public class HistogramThread extends Thread {
     @GuardedBy(value = "final")
     private final String fileExtension;
 
-    de.uniba.wiai.dsg.pks.assignment1.histogram.threaded.highlevel.PrintThread printThread = new PrintThread(printQueue);
+    private final PrintThread printThread = new PrintThread(printQueue);
 
     public HistogramThread(String rootDirectory, String fileExtension) throws HistogramServiceException {
         super("HistogramThread");

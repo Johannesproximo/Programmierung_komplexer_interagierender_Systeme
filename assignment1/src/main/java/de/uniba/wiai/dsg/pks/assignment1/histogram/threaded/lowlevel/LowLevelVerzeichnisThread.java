@@ -19,6 +19,7 @@ public class LowLevelVerzeichnisThread extends Thread {
     public LowLevelVerzeichnisThread(LowLevelDataStorage dataStorage, Path path, String fileExtension) {
         this.directory = path;
         this.dataStorage = dataStorage;
+        this.fileExtension=fileExtension;
     }
 
     @Override
@@ -40,7 +41,7 @@ public class LowLevelVerzeichnisThread extends Thread {
                             0, linesInFile.size());
 
                     dataStorage.fileFinishedMessage(file);
-                } else {
+                } else if(!Files.isDirectory(file)){
                     directoryHistogram.updateHistogram(
                             null, 1, 0,
                             0, 0);

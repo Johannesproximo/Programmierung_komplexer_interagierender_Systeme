@@ -7,19 +7,21 @@ import net.jcip.annotations.GuardedBy;
 import net.jcip.annotations.ThreadSafe;
 
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.Queue;
 
 @ThreadSafe
 public class LowLevelDataStorage {
     @GuardedBy("histogramLock")
-    private Histogram currentHistogram;
+    private final Histogram currentHistogram;
     @GuardedBy("queueLock")
-    private Queue<PrintMessage> queue;
+    private final Queue<PrintMessage> queue;
     private final Object histogramLock =new Object();
     private final Object queueLock =new Object();
 
     public LowLevelDataStorage(){
         currentHistogram=new Histogram();
+        queue=new ArrayDeque<>();
     }
 
     public void fileFinishedMessage(Path path){

@@ -47,8 +47,7 @@ public class LowlevelHistogramService implements HistogramService {
 			master.interrupt();
             try {
                 master.join();
-            } catch (InterruptedException ex) {
-                throw new RuntimeException(ex);
+            } catch (InterruptedException ignored) {
             }
             throw new HistogramServiceException(e);
 		}

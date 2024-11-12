@@ -1,6 +1,5 @@
 package de.uniba.wiai.dsg.pks.assignment1.histogram.threaded.highlevel;
 
-import de.uniba.wiai.dsg.pks.assignment1.histogram.threaded.highlevel.PrintThread;
 import de.uniba.wiai.dsg.pks.assignment.model.Histogram;
 import de.uniba.wiai.dsg.pks.assignment.model.HistogramServiceException;
 import net.jcip.annotations.GuardedBy;
@@ -48,6 +47,17 @@ public class HistogramThread extends Thread {
         }
     }
 
+    private static void shutdownDirectoryThreads(LinkedList<Thread> directoryThreads) {
+        for (Thread thread : directoryThreads) {
+            try {
+                thread.join(10000);
+            } catch (InterruptedException e) {
+                thread.interrupt();
+                System.out.println(thread.getName() + " interrupted");
+            }
+        }
+    }
+
     public Histogram getResult() {
         return printThread.getHistogram();
     }
@@ -57,22 +67,27 @@ public class HistogramThread extends Thread {
         printThread.start();
         LinkedList<Thread> directoryThreads = new LinkedList<>();
 
+
         try {
             directoryQueue.put(rootFolder);
 
             while (!directoryQueue.isEmpty()) {
-
                 if (!Thread.currentThread().isInterrupted()) {
-                    // New Thread for each directory in directoryQueue
-                    Path currentDirectory = directoryQueue.take();
-                    DirectoryThread directoryThread = new DirectoryThread(printQueue, currentDirectory, fileExtension);
-                    directoryThread.start();
-                    directoryThreads.add(directoryThread);
 
-                    scanForDirectory(currentDirectory, directoryQueue);
+                    int aliveThreads = getAliveThreads(directoryThreads);
+                    if( aliveThreads < 20) {
+                        // New Thread for each directory in directoryQueue
+                        Path currentDirectory = directoryQueue.take();
+                        DirectoryThread directoryThread = new DirectoryThread(printQueue, currentDirectory, fileExtension);
+                        directoryThread.start();
+                        directoryThreads.add(directoryThread);
+
+                        scanForDirectory(currentDirectory, directoryQueue);
+                    }
                 } else {
                     break;
                 }
+
             }
 
             shutdownDirectoryThreads(directoryThreads);
@@ -88,15 +103,14 @@ public class HistogramThread extends Thread {
         }
     }
 
-    private static void shutdownDirectoryThreads(LinkedList<Thread> directoryThreads) {
-        for( Thread thread : directoryThreads){
-            try {
-                thread.join(10000);
-            }catch (InterruptedException e){
-                thread.interrupt();
-                System.out.println(thread.getName() + " interrupted");
+    private static int getAliveThreads(LinkedList<Thread> directoryThreads) {
+        int aliveThreads = 0;
+        for(Thread thread : directoryThreads){
+            if(thread.isAlive()){
+                aliveThreads++;
             }
         }
+        return aliveThreads;
     }
 
     private void scanForDirectory(Path currentDirectory, BlockingQueue<Path> directoryQueue) throws IOException, InterruptedException {

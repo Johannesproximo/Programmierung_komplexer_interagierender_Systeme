@@ -47,20 +47,6 @@ public class HistogramThread extends Thread {
         }
     }
 
-    private static void shutdownDirectoryThreads(LinkedList<Thread> directoryThreads) {
-        for (Thread thread : directoryThreads) {
-            try {
-                thread.join(10000);
-            } catch (InterruptedException e) {
-                thread.interrupt();
-                System.out.println(thread.getName() + " interrupted");
-            }
-        }
-    }
-
-    public Histogram getResult() {
-        return printThread.getHistogram();
-    }
 
     @Override
     public void run() {
@@ -99,8 +85,27 @@ public class HistogramThread extends Thread {
             printThread.interrupt();
 
         } catch (InterruptedException | IOException e) {
-            Thread.currentThread().interrupt();
+            for (Thread thread1: directoryThreads){
+                thread1.interrupt();
+            }
         }
+    }
+
+    private static void shutdownDirectoryThreads(LinkedList<Thread> directoryThreads) {
+        for (Thread thread : directoryThreads) {
+            try {
+                thread.join();
+            } catch (InterruptedException e) {
+                for (Thread thread1: directoryThreads){
+                    thread1.interrupt();
+                }
+                System.out.println(thread.getName() + " interrupted");
+            }
+        }
+    }
+
+    public Histogram getResult() {
+        return printThread.getHistogram();
     }
 
     private static int getAliveThreads(LinkedList<Thread> directoryThreads) {

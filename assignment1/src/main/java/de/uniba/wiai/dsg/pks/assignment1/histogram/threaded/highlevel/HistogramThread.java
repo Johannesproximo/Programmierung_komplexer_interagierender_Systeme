@@ -84,6 +84,7 @@ public class HistogramThread extends Thread {
             while (!printQueue.isEmpty() && !Thread.currentThread().isInterrupted()) {
                 sleep(100);
             }
+
             printThread.interrupt();
 
         } catch (InterruptedException | IOException e) {
@@ -92,6 +93,18 @@ public class HistogramThread extends Thread {
             }
             printThread.interrupt();
         }
+
+        // before shutting down this thread, all started threads from this thread are checked to be down
+        try{
+            for(Thread directoryThread :directoryThreads){
+                directoryThread.join();
+            }
+            printThread.join();
+        }
+        catch(InterruptedException exc){
+            // ignore this InterruptedException
+        }
+
     }
 
     private static void shutdownDirectoryThreads(LinkedList<Thread> directoryThreads) {
@@ -102,6 +115,7 @@ public class HistogramThread extends Thread {
                 for (Thread thread1: directoryThreads){
                     thread1.interrupt();
                 }
+
                 System.out.println(thread.getName() + " interrupted in HistogramThread");
             }
         }

@@ -45,9 +45,12 @@ public class LowlevelHistogramService implements HistogramService {
 			master.join();
 		}catch (InterruptedException e){
 			master.interrupt();
+
+			// waiting for termination of Master-Thread after interruption
             try {
                 master.join();
             } catch (InterruptedException ignored) {
+				//ignore this Interrupt
             }
             throw new HistogramServiceException(e);
 		}

@@ -39,7 +39,7 @@ public class LowlevelHistogramService implements HistogramService {
 		LowLevelDataStorage dataStorage=new LowLevelDataStorage();
 		List<Thread> threads=new ArrayList<>();
 		LowLevelAusgabeThread ausgabeThread=new LowLevelAusgabeThread(dataStorage);
-
+		ausgabeThread.start();
 		Queue<Path> directoryQueue = new ArrayDeque<>();
 		directoryQueue.add(rootDirectoryPath);
 		try {

@@ -71,12 +71,13 @@ public class HistogramThread extends Thread {
                         scanForDirectory(currentDirectory, directoryQueue);
                     }
                 } else {
-                    break;
+                    shutdownDirectoryThreads(directoryThreads);
+                    printThread.interrupt();
                 }
 
             }
 
-            shutdownDirectoryThreads(directoryThreads);
+
 
             // terminate printThread
             while (!printQueue.isEmpty()) {

@@ -17,7 +17,7 @@ public class DistributionCalculator {
         for(String line : fileContent){
             if(Thread.currentThread().isInterrupted()){
                 Thread.currentThread().interrupt();
-                throw new InterruptedException("Exception in calculateDistributionFile occurred");
+                throw new InterruptedException("Exception in calculateDistributionInFile occurred");
             }
             char[] lineAsArray = line.toCharArray();
             for(int n = 0; n < lineAsArray.length; n++){

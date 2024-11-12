@@ -63,6 +63,15 @@ public class LowLevelMasterThread extends Thread{
             }
             ausgabeThread.interrupt();
             fehler=true;
+            try {
+                for (Thread thread: threads){
+                    thread.join();
+                }
+                ausgabeThread.join();
+            } catch (InterruptedException ex) {
+                throw new RuntimeException(ex);
+            }
+
         }
     }
 

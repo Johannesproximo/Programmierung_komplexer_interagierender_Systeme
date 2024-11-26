@@ -36,55 +36,28 @@ public class LowlevelHistogramService implements HistogramService {
 		if(Files.notExists(rootDirectoryPath) || !Files.isDirectory(rootDirectoryPath) ){
 			throw new HistogramServiceException("Root directory does not exist or is not a directory: " + rootDirectory);
 		}
+
 		LowLevelDataStorage dataStorage=new LowLevelDataStorage();
-		List<Thread> threads=new ArrayList<>();
-		LowLevelAusgabeThread ausgabeThread=new LowLevelAusgabeThread(dataStorage);
 
-		Queue<Path> directoryQueue = new ArrayDeque<>();
-		directoryQueue.add(rootDirectoryPath);
+		LowLevelMasterThread master=new LowLevelMasterThread(rootDirectoryPath,fileExtension,dataStorage);
+		master.start();
 		try {
-			//Erzeugung und starten aller VerzeichnisThreads
-			while(!directoryQueue.isEmpty()){
-				//take next directory
-				Path currentDirectory = directoryQueue.poll();
-				Thread thread=new LowLevelVerzeichnisThread(dataStorage,currentDirectory,fileExtension);
-				thread.start();
-				threads.add(thread);
-				try(DirectoryStream<Path> stream = Files.newDirectoryStream(currentDirectory)) {
-
-					for (Path file : stream) {
-						if (Files.isDirectory(file)) {
-							directoryQueue.add(file);
-						}
-					}
-				}catch(IOException exc){
-					throw new HistogramServiceException(exc);
-				}
-				if (Thread.currentThread().isInterrupted()){
-					throw new InterruptedException();
-				}
-			}
-
-			// warten auf terminierung aller Threads.
-			for (Thread thread: threads){
-				thread.join();
-			}
-
-			//finale Ausgabe
-			dataStorage.finalMessage(rootDirectoryPath);
-			ausgabeThread.join();
-
-			//get Histogram
-			return dataStorage.getCurrentHistogram();
-
-
+			master.join();
 		}catch (InterruptedException e){
-			for (Thread thread: threads){
-				thread.interrupt();
-			}
-			ausgabeThread.interrupt();
-			throw new HistogramServiceException(e);
+			master.interrupt();
+
+			// waiting for termination of Master-Thread after interruption
+            try {
+                master.join();
+            } catch (InterruptedException ignored) {
+				//ignore this Interrupt
+            }
+            throw new HistogramServiceException(e);
 		}
+		if (master.isFehler()){
+			throw new HistogramServiceException("MasterThread returned failure");
+		}
+		return dataStorage.getCurrentHistogram();
 	}
 
 	@Override

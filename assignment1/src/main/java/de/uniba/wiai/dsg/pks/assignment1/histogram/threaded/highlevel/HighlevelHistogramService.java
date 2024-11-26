@@ -19,8 +19,11 @@ public class HighlevelHistogramService implements HistogramService {
         try {
             histogramThread.join();
         } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
             histogramThread.interrupt();
+            try {
+                histogramThread.join();
+            } catch (InterruptedException ex) {}
+
             throw new HistogramServiceException("MainThread interrupted", e);
         }
 

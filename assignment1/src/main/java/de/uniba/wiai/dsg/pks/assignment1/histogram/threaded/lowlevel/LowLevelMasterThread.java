@@ -44,7 +44,7 @@ public class LowLevelMasterThread extends Thread{
                     }
                 }
                 if (Thread.currentThread().isInterrupted()){
-                    throw new InterruptedException();
+                    break;
                 }
             }
 

@@ -105,4 +105,36 @@ public class Histogram implements Serializable {
 			return false;
 		return true;
 	}
+
+	public void updateHistogram(long[] nextDistribution, long nextFiles, long nextProcessedFiles, long nextDirectories, long nextLines){
+		if(nextDistribution != null) {
+			for (int i = 0; i < 26; i++) {
+				this.distribution[i] += nextDistribution[i];
+			}
+		}
+		this.files += nextFiles;
+		this.processedFiles += nextProcessedFiles;
+		this.directories += nextDirectories;
+		this.lines += nextLines;
+	}
+
+	public void add(Histogram histogramToAdd){
+		long[] distributionToAdd = histogramToAdd.getDistribution();
+		for(int i = 0; i < 26; i++){
+			this.distribution[i]  += distributionToAdd[i];
+		}
+		this.files += histogramToAdd.getFiles();
+		this.processedFiles += histogramToAdd.getProcessedFiles();
+		this.directories += histogramToAdd.getDirectories();
+		this.lines += histogramToAdd.getLines();
+	}
+
+	public Histogram copy(){
+		long[] newDistribution=new long[26];
+		for(int i = 0; i < 26; i++){
+			newDistribution[i]  = distribution[i];
+		}
+		return new Histogram(newDistribution,lines,files,processedFiles,directories);
+	}
+
 }

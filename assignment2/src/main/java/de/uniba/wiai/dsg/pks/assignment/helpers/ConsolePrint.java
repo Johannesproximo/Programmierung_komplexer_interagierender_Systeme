@@ -21,6 +21,7 @@ public class ConsolePrint {
                 histogram.getDirectories());
     }
 
+
     private static String convertArrayToString(long []longArray){
         String arrayAsString = "[ ";
         for (long l : longArray) {

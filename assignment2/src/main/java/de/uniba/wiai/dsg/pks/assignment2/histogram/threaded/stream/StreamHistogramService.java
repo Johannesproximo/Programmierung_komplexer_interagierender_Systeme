@@ -35,7 +35,8 @@ public class StreamHistogramService implements HistogramService {
 		long files=0;
 
 		try(Stream<Path> streamOfPaths = Files.walk(folder)){
-						result= streamOfPaths.filter(Files::isDirectory)
+			result= streamOfPaths.filter(Files::isDirectory)
+					.parallel()
 					.map(f->makeDirectoryIntoHistogram(f,fileExtension,blockingQueue))
 					.reduce((h1,h2)-> {h1.add(h2);return h1;});
 
@@ -44,8 +45,9 @@ public class StreamHistogramService implements HistogramService {
 		}
 
 		try(Stream<Path> streamOfPaths = Files.walk(folder)){
-			files=streamOfPaths.filter(f->!Files.isDirectory(f))
-					.filter(f->!f.getFileName().toString().endsWith(fileExtension))
+			files=streamOfPaths
+					.parallel()
+					.filter(f->!Files.isDirectory(f))
 					.toArray().length;
 		}catch (IOException e){
 			System.out.println("IO Exeption:"+ e.getMessage());
@@ -60,6 +62,7 @@ public class StreamHistogramService implements HistogramService {
 		Optional<Histogram> result = Optional.empty();
 		try(Stream<Path> streamOfPaths = Files.walk(directory,0)){
 			result=streamOfPaths.filter(f->!Files.isDirectory(f))
+					.parallel()
 					.filter(f->f.getFileName().toString().endsWith(fileExtension))
 					.map(f->makeFileIntoHistogram(f,fileExtension,blockingQueue))
 					.reduce((h1,h2)-> {h1.add(h2);return h1;});

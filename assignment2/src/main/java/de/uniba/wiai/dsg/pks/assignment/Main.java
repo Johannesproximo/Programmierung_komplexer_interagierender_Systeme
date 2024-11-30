@@ -37,6 +37,7 @@ public class Main {
 		return serviceMap;
 	}
 
+
 	private static void initServiceMap() {
 		// used for GUI and CONSOLE mode
 		// assignment 1

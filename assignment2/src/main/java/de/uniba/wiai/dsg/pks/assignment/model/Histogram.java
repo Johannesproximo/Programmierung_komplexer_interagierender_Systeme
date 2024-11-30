@@ -32,6 +32,15 @@ public class Histogram implements Serializable {
 		this.lines = lines;
 	}
 
+	public Histogram(long[] distribution, long lines, long files, long processedFiles, long directories) {
+		super();
+		this.distribution = distribution;
+		this.files = files;
+		this.processedFiles = processedFiles;
+		this.directories = directories;
+		this.lines = lines;
+	}
+
 	public long[] getDistribution() {
 		return distribution;
 	}
@@ -134,7 +143,7 @@ public class Histogram implements Serializable {
 		for(int i = 0; i < 26; i++){
 			newDistribution[i]  = distribution[i];
 		}
-		return new Histogram(newDistribution,lines,files,processedFiles,directories);
+		return new Histogram(newDistribution, this.lines,this.files, this.processedFiles, this.directories);
 	}
 
 }

@@ -44,25 +44,22 @@ public class StreamHistogramService implements HistogramService {
 			System.out.println("IO Exeption:"+ e.getMessage());
 		}
 
-		try(Stream<Path> streamOfPaths = Files.walk(folder)){
-			files=streamOfPaths
-					.parallel()
-					.filter(f->!Files.isDirectory(f))
-					.toArray().length;
-		}catch (IOException e){
-			System.out.println("IO Exeption:"+ e.getMessage());
+		blockingQueue.add(new PrintMessage(PrintType.Final,null,null));
+		try {
+            printThread.join();
+        } catch (InterruptedException ignored) {}
+		return result.orElse(new Histogram());
 		}
 
-		Histogram histogram=result.orElse(new Histogram());
-		histogram.setFiles(files);
-		return histogram;
-
-    }
 	private Histogram makeDirectoryIntoHistogram(Path directory,String fileExtension, BlockingQueue<PrintMessage> blockingQueue){
 		Optional<Histogram> result = Optional.empty();
+		long files=0;
+
 		try(Stream<Path> streamOfPaths = Files.walk(directory,0)){
-			result=streamOfPaths.filter(f->!Files.isDirectory(f))
-					.parallel()
+			List<Path> list=streamOfPaths.filter(f->!Files.isDirectory(f))
+					.parallel().toList();
+			files=list.size();
+			result=list.stream()
 					.filter(f->f.getFileName().toString().endsWith(fileExtension))
 					.map(f->makeFileIntoHistogram(f,fileExtension,blockingQueue))
 					.reduce((h1,h2)-> {h1.add(h2);return h1;});
@@ -70,13 +67,18 @@ public class StreamHistogramService implements HistogramService {
 		catch (IOException e){
 			System.out.println("IO Exeption:"+ e.getMessage());
 		}
+
 		blockingQueue.add(new PrintMessage(PrintType.Directory,directory,result.orElse(new Histogram())));
 		Histogram histogram=result.orElse(new Histogram());
 		histogram.setDirectories(1);
+		histogram.setFiles(files);
+
+		blockingQueue.add(new PrintMessage(PrintType.Directory,directory,histogram));
 		return histogram;
 	}
+
 	private Histogram makeFileIntoHistogram(Path file,String fileExtension, BlockingQueue<PrintMessage> blockingQueue){
-		Histogram result;
+		Histogram result=new Histogram();
         try {
 			List<String> linesInFile = Files.readAllLines(file, StandardCharsets.UTF_8);
 			long[] distributionInFile = DistributionCalculator.calculateDistributionInFile(linesInFile);
@@ -87,7 +89,7 @@ public class StreamHistogramService implements HistogramService {
         }catch (InterruptedException e){
 
 		}
-        return null;
+        return result;
 	}
 
 	@Override

@@ -134,7 +134,10 @@ public class Histogram implements Serializable {
 		for(int i = 0; i < 26; i++){
 			newDistribution[i]  = distribution[i];
 		}
-		return new Histogram(newDistribution,lines,files,processedFiles,directories);
+		// TODO: Anpassung da Fehlermeldung:
+		// error: incompatible types: possible lossy conversion from long to int
+		//		return new Histogram(newDistribution,lines,files,processedFiles,directories);
+		return new Histogram(newDistribution, (int) lines, (int) files, (int) processedFiles, (int) directories);
 	}
 
 }

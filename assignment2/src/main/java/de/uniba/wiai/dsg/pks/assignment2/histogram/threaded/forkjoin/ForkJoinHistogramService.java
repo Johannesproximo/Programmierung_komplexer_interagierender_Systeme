@@ -3,23 +3,95 @@ package de.uniba.wiai.dsg.pks.assignment2.histogram.threaded.forkjoin;
 import de.uniba.wiai.dsg.pks.assignment.model.Histogram;
 import de.uniba.wiai.dsg.pks.assignment.model.HistogramService;
 import de.uniba.wiai.dsg.pks.assignment.model.HistogramServiceException;
+import de.uniba.wiai.dsg.pks.assignment2.histogram.threaded.shared.PrintMessage;
+import de.uniba.wiai.dsg.pks.assignment2.histogram.threaded.shared.PrintType;
+
+import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.util.Objects;
+import java.util.concurrent.*;
 
 public class ForkJoinHistogramService implements HistogramService {
 
-	public ForkJoinHistogramService() {
-		// REQUIRED FOR GRADING - DO NOT REMOVE DEFAULT CONSTRUCTOR
-		// but you can add code below
-	}
+    public ForkJoinHistogramService() {
+        // REQUIRED FOR GRADING - DO NOT REMOVE DEFAULT CONSTRUCTOR
+        // but you can add code below
+    }
 
-	@Override
-	public Histogram calculateHistogram(String rootDirectory, String fileExtension) throws HistogramServiceException {
-		// TODO: Implement me
-		throw new UnsupportedOperationException("Implement here");
-	}
+    private static Path getValidDirectoryPath(String rootDirectory) throws HistogramServiceException {
+        Objects.requireNonNull(rootDirectory, "Root directory should not be null");
+        Path pathOfRootDirectory;
+        try {
+            pathOfRootDirectory = Path.of(rootDirectory);
+        } catch (InvalidPathException e) {
+            throw new HistogramServiceException("Invalid root directory path: " + rootDirectory, e);
+        }
 
-	@Override
-	public String toString() {
-		return "ForkJoinHistogramService";
-	}
+        if (Files.notExists(pathOfRootDirectory) || !Files.isDirectory(pathOfRootDirectory)) {
+            throw new HistogramServiceException("Root directory does not exist or is not a directory: " + rootDirectory);
+        }
+        return pathOfRootDirectory;
+    }
 
+    @Override
+    public Histogram calculateHistogram(String rootDirectory, String fileExtension) throws HistogramServiceException {
+        // check input arguments - for example check for Null or existence of path etc.
+        Objects.requireNonNull(fileExtension, "File extension should not be null");
+        Path rootDirectoryPath = getValidDirectoryPath(rootDirectory);
+
+        // create BlockingQueue for sharing Information between Tasks
+        BlockingQueue<PrintMessage> consolePrintQueue = new LinkedBlockingQueue<PrintMessage>();
+
+		// create Tasks
+        ForkJoinDirectoryTaskRecursive rootDirectoryTask = new ForkJoinDirectoryTaskRecursive(rootDirectoryPath, fileExtension, consolePrintQueue);
+        ForkJoinConsolePrintTask printTask = new ForkJoinConsolePrintTask(consolePrintQueue);
+
+        // creat ForkJoinPool and submit Tasks
+        ForkJoinPool pool = new ForkJoinPool();
+        Future<Histogram> futureHistogram = pool.submit(rootDirectoryTask);
+        pool.execute(printTask);
+
+        try {
+            Histogram resultHistogram = futureHistogram.get();
+            // create and add Final PrintMessage as signal to terminate printTask
+            consolePrintQueue.add(new PrintMessage(PrintType.Final, null, null));
+            pool.shutdown();
+
+            // Thread.currentThread().sleep(3000);
+            return resultHistogram;
+
+        } catch ( InterruptedException e) {
+            futureHistogram.cancel(true);
+            Thread.currentThread().interrupt();
+            throw new HistogramServiceException("ForkJoinHistogramService interrupted", e);
+        } catch ( ExecutionException e ){
+            throw new HistogramServiceException("rootDirectoryTask throws ExecutionException at retrieval of calculated histogram ", e);
+        }finally{
+            shutdownAndAwaitTermination(pool);
+        }
+    }
+
+    void shutdownAndAwaitTermination(ForkJoinPool pool) throws HistogramServiceException {
+        pool.shutdown(); // Disable new tasks from being submitted
+        try {
+            // Wait a while for existing tasks to terminate
+            if (!pool.awaitTermination(60, TimeUnit.SECONDS)) {
+                pool.shutdownNow(); // Cancel currently executing tasks
+                // Wait a while for tasks to respond to being cancelled
+                if (!pool.awaitTermination(60, TimeUnit.SECONDS))
+                    System.err.println("Pool did not terminate");
+            }
+        } catch (InterruptedException ex) {
+            // (Re-)Cancel if current thread also interrupted
+            pool.shutdownNow();
+            // Preserve interrupt status
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    @Override
+    public String toString() {
+        return "ForkJoinHistogramService";
+    }
 }

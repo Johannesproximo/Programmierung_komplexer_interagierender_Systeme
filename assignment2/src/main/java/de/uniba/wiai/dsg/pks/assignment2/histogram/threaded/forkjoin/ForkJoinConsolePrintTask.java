@@ -7,7 +7,6 @@ import de.uniba.wiai.dsg.pks.assignment2.histogram.threaded.shared.PrintType;
 
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.RecursiveAction;
-import java.util.concurrent.TimeUnit;
 
 public class ForkJoinConsolePrintTask extends RecursiveAction {
     private final transient BlockingQueue<PrintMessage> printQueue;

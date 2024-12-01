@@ -41,7 +41,7 @@ public class ForkJoinHistogramService implements HistogramService {
         Path rootDirectoryPath = getValidDirectoryPath(rootDirectory);
 
         // create BlockingQueue for sharing Information between Tasks
-        BlockingQueue<PrintMessage> consolePrintQueue = new LinkedBlockingQueue<PrintMessage>();
+        BlockingQueue<PrintMessage> consolePrintQueue = new LinkedBlockingQueue<>();
 
 		// create Tasks
         ForkJoinDirectoryTaskRecursive rootDirectoryTask = new ForkJoinDirectoryTaskRecursive(rootDirectoryPath, fileExtension, consolePrintQueue);
@@ -58,7 +58,6 @@ public class ForkJoinHistogramService implements HistogramService {
             consolePrintQueue.add(new PrintMessage(PrintType.Final, null, null));
             pool.shutdown();
 
-            // Thread.currentThread().sleep(3000);
             return resultHistogram;
 
         } catch ( InterruptedException e) {
@@ -72,7 +71,7 @@ public class ForkJoinHistogramService implements HistogramService {
         }
     }
 
-    void shutdownAndAwaitTermination(ForkJoinPool pool) throws HistogramServiceException {
+    void shutdownAndAwaitTermination(ForkJoinPool pool){
         pool.shutdown(); // Disable new tasks from being submitted
         try {
             // Wait a while for existing tasks to terminate

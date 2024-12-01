@@ -37,7 +37,7 @@ public class StreamHistogramService implements HistogramService {
 			result= streamOfPaths.filter(Files::isDirectory)
 					.parallel()
 					.map(f->makeDirectoryIntoHistogram(f,fileExtension,blockingQueue))
-					.reduce((h1,h2)-> {h1.add(h2);return h1;});
+					.reduce((h1,h2)-> {if (h1==null){return h2;}h1.add(h2);return h1;});
 
 		}catch (IOException e){
 			System.out.println("IO Exeption:"+ e.getMessage());
@@ -46,19 +46,30 @@ public class StreamHistogramService implements HistogramService {
 		blockingQueue.add(new PrintMessage(PrintType.Final,null,null));
 		try {
             printThread.join();
-        } catch (InterruptedException ignored) {}
+        } catch (InterruptedException e) {
+			printThread.interrupt();
+			try {
+				printThread.join();
+			} catch (InterruptedException ignored) {}
+			throw new HistogramServiceException("Histogram service was interrupted");
+		}
 		return result.orElse(new Histogram());
 		}
 
 	private Histogram makeDirectoryIntoHistogram(Path directory,String fileExtension, BlockingQueue<PrintMessage> blockingQueue){
+		if(Thread.currentThread().isInterrupted()){
+			return null;
+		}
 		Optional<Histogram> result = Optional.empty();
 		long files=0;
 
 		try(Stream<Path> streamOfPaths = Files.walk(directory,0)){
-			List<Path> list=streamOfPaths.filter(f->!Files.isDirectory(f))
+			List<Path> list=streamOfPaths.filter(f->!Thread.currentThread().isInterrupted())
+					.filter(f->!Files.isDirectory(f))
 					.parallel().toList();
 			files=list.size();
 			result=list.stream()
+					.filter(f->!Thread.currentThread().isInterrupted())
 					.parallel()
 					//.filter(f->f.getFileName().toString().endsWith(fileExtension))
 					.map(f->makeFileIntoHistogram(f,fileExtension,blockingQueue))
@@ -79,6 +90,9 @@ public class StreamHistogramService implements HistogramService {
 
 	private Histogram makeFileIntoHistogram(Path file,String fileExtension, BlockingQueue<PrintMessage> blockingQueue){
 		Histogram result=null;
+		if(Thread.currentThread().isInterrupted()){
+			return null;
+		}
 		if (file.getFileName().toString().endsWith(fileExtension)) {
 			result = new Histogram();
 			try {

@@ -32,7 +32,6 @@ public class StreamHistogramService implements HistogramService {
 		PrintThread printThread=new PrintThread(blockingQueue);
 		printThread.start();
 		Optional<Histogram> result = Optional.empty();
-		long files=0;
 
 		try(Stream<Path> streamOfPaths = Files.walk(folder)){
 			result= streamOfPaths.filter(Files::isDirectory)
@@ -60,35 +59,40 @@ public class StreamHistogramService implements HistogramService {
 					.parallel().toList();
 			files=list.size();
 			result=list.stream()
-					.filter(f->f.getFileName().toString().endsWith(fileExtension))
+					.parallel()
+					//.filter(f->f.getFileName().toString().endsWith(fileExtension))
 					.map(f->makeFileIntoHistogram(f,fileExtension,blockingQueue))
-					.reduce((h1,h2)-> {h1.add(h2);return h1;});
+					.reduce((h1,h2)-> {if (h1==null){return h2;}h1.add(h2);return h1;});
 		}
 		catch (IOException e){
 			System.out.println("IO Exeption:"+ e.getMessage());
 		}
 
-		blockingQueue.add(new PrintMessage(PrintType.Directory,directory,result.orElse(new Histogram())));
+
 		Histogram histogram=result.orElse(new Histogram());
 		histogram.setDirectories(1);
 		histogram.setFiles(files);
 
-		blockingQueue.add(new PrintMessage(PrintType.Directory,directory,histogram));
+		blockingQueue.add(new PrintMessage(PrintType.Directory,directory,histogram.copy()));
 		return histogram;
 	}
 
 	private Histogram makeFileIntoHistogram(Path file,String fileExtension, BlockingQueue<PrintMessage> blockingQueue){
-		Histogram result=new Histogram();
-        try {
-			List<String> linesInFile = Files.readAllLines(file, StandardCharsets.UTF_8);
-			long[] distributionInFile = DistributionCalculator.calculateDistributionInFile(linesInFile);
-			result=new Histogram(distributionInFile, linesInFile.size(), 0,
-					1, 0);
-        } catch (IOException e) {
-			System.out.println("IO Exeption:"+ e.getMessage());
-        }catch (InterruptedException e){
+		Histogram result=null;
+		if (file.getFileName().toString().endsWith(fileExtension)) {
+			result = new Histogram();
+			try {
+				List<String> linesInFile = Files.readAllLines(file, StandardCharsets.UTF_8);
+				long[] distributionInFile = DistributionCalculator.calculateDistributionInFile(linesInFile);
+				result = new Histogram(distributionInFile, linesInFile.size(), 0,
+						1, 0);
+			} catch (IOException e) {
+				System.out.println("IO Exeption:" + e.getMessage());
+			} catch (InterruptedException e) {
 
+			}
 		}
+		blockingQueue.add(new PrintMessage(PrintType.File,file,null));
         return result;
 	}
 

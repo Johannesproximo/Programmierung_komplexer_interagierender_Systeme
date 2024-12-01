@@ -127,6 +127,9 @@ public class Histogram implements Serializable {
 	}
 
 	public void add(Histogram histogramToAdd){
+		if (histogramToAdd==null){
+			return;
+		}
 		long[] distributionToAdd = histogramToAdd.getDistribution();
 		for(int i = 0; i < 26; i++){
 			this.distribution[i]  += distributionToAdd[i];

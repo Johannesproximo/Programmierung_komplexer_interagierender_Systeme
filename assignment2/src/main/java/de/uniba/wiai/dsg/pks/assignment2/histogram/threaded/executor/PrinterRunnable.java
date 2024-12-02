@@ -4,9 +4,11 @@ import de.uniba.wiai.dsg.pks.assignment.helpers.ConsolePrint;
 import de.uniba.wiai.dsg.pks.assignment.helpers.PrintMessage;
 import de.uniba.wiai.dsg.pks.assignment.helpers.PrintType;
 import de.uniba.wiai.dsg.pks.assignment.model.HistogramServiceException;
+import net.jcip.annotations.ThreadSafe;
 
 import java.util.concurrent.ArrayBlockingQueue;
 
+@ThreadSafe
 public class PrinterRunnable implements Runnable{
 
     private final ArrayBlockingQueue<PrintMessage> printerQueue;

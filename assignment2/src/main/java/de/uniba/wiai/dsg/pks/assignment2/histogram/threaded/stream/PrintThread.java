@@ -5,11 +5,13 @@ package de.uniba.wiai.dsg.pks.assignment2.histogram.threaded.stream;
 import de.uniba.wiai.dsg.pks.assignment.helpers.ConsolePrint;
 import de.uniba.wiai.dsg.pks.assignment2.histogram.threaded.shared.PrintMessage;
 import de.uniba.wiai.dsg.pks.assignment2.histogram.threaded.shared.PrintType;
+import net.jcip.annotations.ThreadSafe;
 
 import java.util.concurrent.BlockingQueue;
-
+@ThreadSafe
 public class PrintThread extends Thread{
-    BlockingQueue<PrintMessage> blockingQueue;
+
+    private BlockingQueue<PrintMessage> blockingQueue;
 
     public PrintThread (BlockingQueue<PrintMessage> blockingQueue){
         this.blockingQueue=blockingQueue;

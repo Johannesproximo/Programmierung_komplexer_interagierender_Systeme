@@ -6,6 +6,7 @@ import de.uniba.wiai.dsg.pks.assignment.model.HistogramService;
 import de.uniba.wiai.dsg.pks.assignment.model.HistogramServiceException;
 import de.uniba.wiai.dsg.pks.assignment2.histogram.threaded.shared.PrintMessage;
 import de.uniba.wiai.dsg.pks.assignment2.histogram.threaded.shared.PrintType;
+import net.jcip.annotations.ThreadSafe;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -18,6 +19,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.stream.Stream;
 
+@ThreadSafe
 public class StreamHistogramService implements HistogramService {
 
 	public StreamHistogramService() {
@@ -63,7 +65,7 @@ public class StreamHistogramService implements HistogramService {
 		Optional<Histogram> result = Optional.empty();
 		long files=0;
 
-		try(Stream<Path> streamOfPaths = Files.walk(directory,0)){
+		try(Stream<Path> streamOfPaths = Files.walk(directory,1)){
 			List<Path> list=streamOfPaths.filter(f->!Thread.currentThread().isInterrupted())
 					.filter(f->!Files.isDirectory(f))
 					.parallel().toList();
@@ -71,14 +73,12 @@ public class StreamHistogramService implements HistogramService {
 			result=list.stream()
 					.filter(f->!Thread.currentThread().isInterrupted())
 					.parallel()
-					//.filter(f->f.getFileName().toString().endsWith(fileExtension))
 					.map(f->makeFileIntoHistogram(f,fileExtension,blockingQueue))
 					.reduce((h1,h2)-> {if (h1==null){return h2;}h1.add(h2);return h1;});
 		}
 		catch (IOException e){
 			System.out.println("IO Exeption:"+ e.getMessage());
 		}
-
 
 		Histogram histogram=result.orElse(new Histogram());
 		histogram.setDirectories(1);

@@ -3,8 +3,8 @@ package de.uniba.wiai.dsg.pks.assignment2.histogram.threaded.forkjoin;
 import de.uniba.wiai.dsg.pks.assignment.model.Histogram;
 import de.uniba.wiai.dsg.pks.assignment.model.HistogramServiceException;
 import de.uniba.wiai.dsg.pks.assignment.helpers.DistributionCalculator;
-import de.uniba.wiai.dsg.pks.assignment2.histogram.threaded.shared.PrintMessage;
-import de.uniba.wiai.dsg.pks.assignment2.histogram.threaded.shared.PrintType;
+import de.uniba.wiai.dsg.pks.assignment.helpers.PrintMessage;
+import de.uniba.wiai.dsg.pks.assignment.helpers.PrintType;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

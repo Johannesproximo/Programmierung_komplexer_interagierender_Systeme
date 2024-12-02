@@ -4,8 +4,8 @@ import de.uniba.wiai.dsg.pks.assignment.helpers.DistributionCalculator;
 import de.uniba.wiai.dsg.pks.assignment.model.Histogram;
 import de.uniba.wiai.dsg.pks.assignment.model.HistogramService;
 import de.uniba.wiai.dsg.pks.assignment.model.HistogramServiceException;
-import de.uniba.wiai.dsg.pks.assignment2.histogram.threaded.shared.PrintMessage;
-import de.uniba.wiai.dsg.pks.assignment2.histogram.threaded.shared.PrintType;
+import de.uniba.wiai.dsg.pks.assignment.helpers.PrintMessage;
+import de.uniba.wiai.dsg.pks.assignment.helpers.PrintType;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -63,7 +63,7 @@ public class StreamHistogramService implements HistogramService {
 		Optional<Histogram> result = Optional.empty();
 		long files=0;
 
-		try(Stream<Path> streamOfPaths = Files.walk(directory,0)){
+		try(Stream<Path> streamOfPaths = Files.walk(directory,1)){
 			List<Path> list=streamOfPaths.filter(f->!Thread.currentThread().isInterrupted())
 					.filter(f->!Files.isDirectory(f))
 					.parallel().toList();

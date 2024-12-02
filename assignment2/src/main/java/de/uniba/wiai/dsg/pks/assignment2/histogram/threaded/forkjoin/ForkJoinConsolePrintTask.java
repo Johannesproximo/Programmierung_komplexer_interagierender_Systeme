@@ -1,9 +1,9 @@
 package de.uniba.wiai.dsg.pks.assignment2.histogram.threaded.forkjoin;
 
 import de.uniba.wiai.dsg.pks.assignment.model.Histogram;
-import de.uniba.wiai.dsg.pks.assignment2.histogram.threaded.shared.ConsolePrint;
-import de.uniba.wiai.dsg.pks.assignment2.histogram.threaded.shared.PrintMessage;
-import de.uniba.wiai.dsg.pks.assignment2.histogram.threaded.shared.PrintType;
+import de.uniba.wiai.dsg.pks.assignment.helpers.ConsolePrint;
+import de.uniba.wiai.dsg.pks.assignment.helpers.PrintMessage;
+import de.uniba.wiai.dsg.pks.assignment.helpers.PrintType;
 
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.RecursiveAction;

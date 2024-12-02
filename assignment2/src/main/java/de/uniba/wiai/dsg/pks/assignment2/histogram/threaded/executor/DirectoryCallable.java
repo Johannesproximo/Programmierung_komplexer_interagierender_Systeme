@@ -70,8 +70,7 @@ public class DirectoryCallable implements Callable<DirectoryReturn> {
 
                 directoryHistogram.updateHistogram(null, 0,
                         0, 1, 0);
-                printerQueue.put(new PrintMessage(PrintType.Directory, this.directoryPath, directoryHistogram));
-                return new DirectoryReturn(directoryHistogram.copy(), Collections.unmodifiableList(this.subDirectories));
+                return new DirectoryReturn(directoryHistogram.copy(), this.directoryPath, Collections.unmodifiableList(this.subDirectories));
 
             }
             catch(IOException exc){
@@ -82,7 +81,7 @@ public class DirectoryCallable implements Callable<DirectoryReturn> {
             }
 
             //In case directory couldn't be opened
-            return new DirectoryReturn(new Histogram(), new LinkedList<>());
+            return new DirectoryReturn(new Histogram(), this.directoryPath, new LinkedList<>());
         }
 
     }

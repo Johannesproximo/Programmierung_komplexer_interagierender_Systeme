@@ -1,6 +1,7 @@
 package de.uniba.wiai.dsg.pks.assignment2.histogram.threaded.executor;
 
 import de.uniba.wiai.dsg.pks.assignment.helpers.PrintMessage;
+import de.uniba.wiai.dsg.pks.assignment.helpers.PrintType;
 import de.uniba.wiai.dsg.pks.assignment.model.DirectoryReturn;
 import de.uniba.wiai.dsg.pks.assignment.model.Histogram;
 import de.uniba.wiai.dsg.pks.assignment.model.HistogramServiceException;
@@ -51,6 +52,7 @@ public class MasterCallable implements Callable<Histogram> {
                         directoryReturns.remove(i);
                         // get histogram of that directory
                         this.generalHistogram.add(directoryReturn.getReturnedHistogram());
+                        printerQueue.put(new PrintMessage(PrintType.Directory, directoryReturn.getDirectoryPath(), this.generalHistogram.copy()));
                         // for all subdirectories in that directory, create a callable and add the corresponding future to the list
                         for (Path foundDirectory : directoryReturn.getReturnedSubDirectories()) {
                             Future<DirectoryReturn> futureDirectoryReturn =

@@ -2,6 +2,7 @@ package de.uniba.wiai.dsg.pks.assignment2.histogram.threaded.forkjoin;
 
 import de.uniba.wiai.dsg.pks.assignment.model.Histogram;
 import de.uniba.wiai.dsg.pks.assignment.model.HistogramServiceException;
+import de.uniba.wiai.dsg.pks.assignment.helpers.DistributionCalculator;
 import de.uniba.wiai.dsg.pks.assignment2.histogram.threaded.shared.PrintMessage;
 import de.uniba.wiai.dsg.pks.assignment2.histogram.threaded.shared.PrintType;
 
@@ -78,7 +79,7 @@ public class ForkJoinDirectoryTaskRecursive extends RecursiveTask<Histogram> {
                 if (file.getFileName().toString().endsWith(fileExtension)) {
                     // Process File, which has required fileExtension
                     List<String> linesInFile = Files.readAllLines(file, StandardCharsets.UTF_8);
-                    long[] distributionInFile = de.uniba.wiai.dsg.pks.assignment1.histogram.shared.DistributionCalculator.calculateDistributionInFile(linesInFile);
+                    long[] distributionInFile = DistributionCalculator.calculateDistributionInFile(linesInFile);
 
                     // update Histogram -> with distribution from processed file with fileExtension
                     currentHistogram.updateHistogram(

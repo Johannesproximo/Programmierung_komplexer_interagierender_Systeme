@@ -56,8 +56,15 @@ public class ForkJoinHistogramService implements HistogramService {
             Histogram resultHistogram = futureHistogram.get();
             // create and add Final PrintMessage as signal to terminate printTask
             consolePrintQueue.add(new PrintMessage(PrintType.Final, null, null));
-            pool.shutdown();
 
+            // Prevents the erroneous UI output -> success (Interrupted),
+            // which occurs when the resultHistogram is already returned (Success),
+            // but the PrintTask is still working and is terminated by an interrupt (HistogramServiceException).
+            while ( !consolePrintQueue.isEmpty() ) {
+                Thread.currentThread().sleep(50);
+            }
+
+            pool.shutdown();
             return resultHistogram;
 
         } catch ( InterruptedException e) {

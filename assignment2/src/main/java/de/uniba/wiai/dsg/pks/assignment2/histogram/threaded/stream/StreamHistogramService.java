@@ -58,7 +58,7 @@ public class StreamHistogramService implements HistogramService {
 
 	private Histogram makeDirectoryIntoHistogram(Path directory,String fileExtension, BlockingQueue<PrintMessage> blockingQueue){
 		if(Thread.currentThread().isInterrupted()){
-			return null;
+			return new Histogram();
 		}
 		Optional<Histogram> result = Optional.empty();
 		long files=0;
@@ -89,12 +89,11 @@ public class StreamHistogramService implements HistogramService {
 	}
 
 	private Histogram makeFileIntoHistogram(Path file,String fileExtension, BlockingQueue<PrintMessage> blockingQueue){
-		Histogram result=null;
+		Histogram result=new Histogram();
 		if(Thread.currentThread().isInterrupted()){
-			return null;
+			return new Histogram();
 		}
 		if (file.getFileName().toString().endsWith(fileExtension)) {
-			result = new Histogram();
 			try {
 				List<String> linesInFile = Files.readAllLines(file, StandardCharsets.UTF_8);
 				long[] distributionInFile = DistributionCalculator.calculateDistributionInFile(linesInFile);

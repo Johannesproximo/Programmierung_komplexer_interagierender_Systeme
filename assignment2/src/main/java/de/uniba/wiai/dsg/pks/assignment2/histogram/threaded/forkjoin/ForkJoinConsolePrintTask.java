@@ -4,12 +4,17 @@ import de.uniba.wiai.dsg.pks.assignment.model.Histogram;
 import de.uniba.wiai.dsg.pks.assignment.helpers.ConsolePrint;
 import de.uniba.wiai.dsg.pks.assignment.helpers.PrintMessage;
 import de.uniba.wiai.dsg.pks.assignment.helpers.PrintType;
+import net.jcip.annotations.GuardedBy;
+import net.jcip.annotations.ThreadSafe;
 
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.RecursiveAction;
 
+@ThreadSafe
 public class ForkJoinConsolePrintTask extends RecursiveAction {
+    @GuardedBy(value = "BlockingQueue")
     private final transient BlockingQueue<PrintMessage> printQueue;
+    @GuardedBy(value = "final")
     private final Histogram generalPrintHistogram = new Histogram();
     private Integer commandLineNumber = 1;
 

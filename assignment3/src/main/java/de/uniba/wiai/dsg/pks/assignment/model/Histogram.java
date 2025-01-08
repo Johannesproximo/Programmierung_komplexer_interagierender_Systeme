@@ -31,6 +31,14 @@ public class Histogram implements Serializable {
 		this.directories = directories;
 		this.lines = lines;
 	}
+	public Histogram(long[] distribution, long lines, long files, long processedFiles, long directories) {
+		super();
+		this.distribution = distribution;
+		this.files = files;
+		this.processedFiles = processedFiles;
+		this.directories = directories;
+		this.lines = lines;
+	}
 
 	public long[] getDistribution() {
 		return distribution;
@@ -105,4 +113,40 @@ public class Histogram implements Serializable {
 			return false;
 		return true;
 	}
+
+	public void updateHistogram(long[] nextDistribution, long nextFiles, long nextProcessedFiles, long nextDirectories, long nextLines){
+		if(nextDistribution != null) {
+			for (int i = 0; i < 26; i++) {
+				this.distribution[i] += nextDistribution[i];
+			}
+		}
+		this.files += nextFiles;
+		this.processedFiles += nextProcessedFiles;
+		this.directories += nextDirectories;
+		this.lines += nextLines;
+	}
+
+	public void add(Histogram histogramToAdd){
+		if (histogramToAdd==null){
+			return;
+		}
+		long[] distributionToAdd = histogramToAdd.getDistribution();
+		for(int i = 0; i < 26; i++){
+			this.distribution[i]  += distributionToAdd[i];
+		}
+		this.files += histogramToAdd.getFiles();
+		this.processedFiles += histogramToAdd.getProcessedFiles();
+		this.directories += histogramToAdd.getDirectories();
+		this.lines += histogramToAdd.getLines();
+	}
+
+	public Histogram copy(){
+		long[] newDistribution=new long[26];
+		for(int i = 0; i < 26; i++){
+			newDistribution[i]  = distribution[i];
+		}
+		return new Histogram(newDistribution, this.lines,this.files, this.processedFiles, this.directories);
+	}
+
+
 }

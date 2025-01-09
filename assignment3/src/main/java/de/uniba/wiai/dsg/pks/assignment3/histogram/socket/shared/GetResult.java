@@ -1,7 +1,12 @@
 package de.uniba.wiai.dsg.pks.assignment3.histogram.socket.shared;
 
-public class GetResult {
+import java.io.Serializable;
 
-	// TODO: implement immutable message class
+public final class GetResult implements Serializable {
 
+	private final long serialVersionUID = 1L;
+
+    public String toString(){
+        return String.format("Instance of GetResult-class");
+    }
 }

@@ -1,7 +1,22 @@
 package de.uniba.wiai.dsg.pks.assignment3.histogram.socket.shared;
 
-public class TerminateConnection {
+import java.io.Serial;
+import java.io.Serializable;
 
-	// TODO: implement immutable message class
+public final class TerminateConnection implements Serializable {
 
+	private static final long serialVersionUID = 1L;
+    private final String terminationCause;
+
+    public TerminateConnection(String terminationCause){
+        this.terminationCause = terminationCause;
+    }
+
+    public String getTerminationCause() {
+        return this.terminationCause;
+    }
+
+    public String toString(){
+        return String.format("TerminationConnection with cause: %s", this.terminationCause);
+    }
 }

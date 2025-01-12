@@ -39,11 +39,6 @@ public class TCPClientHandler implements ClientHandler {
     @Override
     public void run() {
         this.executor = Executors.newCachedThreadPool();
-
-        if (!client.isClosed()) {
-            System.out.println("client: open");
-        }
-
         try (client;
              ObjectInputStream in = new ObjectInputStream(client.getInputStream());
              ObjectOutputStream out = new ObjectOutputStream(client.getOutputStream())
@@ -54,24 +49,29 @@ public class TCPClientHandler implements ClientHandler {
 
             try {
                 Object clientMessage;
-                while ((clientMessage = in.readObject()) != null && isRunning.get()) {
+                while (true) {
+                    clientMessage = in.readObject();
 
-                    if (clientMessage instanceof ParseDirectory parseDirectory) {
+                    if (clientMessage instanceof ParseDirectory) {
+                        ParseDirectory parseDirectory = (ParseDirectory) clientMessage;
                         System.out.println("TCPClientHandler: received ParseDirectory " + parseDirectory.getDirektoryPath());
 
                         ProcessParseDirectory processParseDirectory = new ProcessParseDirectory(parseDirectory, this);
                         executor.execute(processParseDirectory);
                     }
 
-                    if (clientMessage instanceof GetResult getResult) {
+                    if (clientMessage instanceof GetResult) {
+                        GetResult getResult = (GetResult) clientMessage;
                         System.out.println("TCPClientHandler: received GetResult");
 
                         ReturnResult returnResult = process(getResult);
                         out.writeObject(returnResult);
+                        out.flush();
                         System.out.println("TcpClientHandler: sent ReturnResult");
                     }
 
-                    if (clientMessage instanceof TerminateConnection terminateConnection) {
+                    if (clientMessage instanceof TerminateConnection) {
+                        TerminateConnection terminateConnection = (TerminateConnection) clientMessage;
                         System.out.println("TCPClientHandler: received TerminateConnection");
                         process(terminateConnection);
                         break;
@@ -186,6 +186,7 @@ public class TCPClientHandler implements ClientHandler {
 
     public void shutdownClientHandler() {
         this.isRunning.set(false);
+
         executor.shutdown();
         try {
             if (!executor.awaitTermination(60, TimeUnit.SECONDS)) {

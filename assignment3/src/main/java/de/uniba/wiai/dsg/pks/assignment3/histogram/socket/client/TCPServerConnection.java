@@ -26,12 +26,6 @@ public class TCPServerConnection implements Callable<Histogram> {
 
     @Override
     public Histogram call() throws HistogramServiceException {
-        System.out.println("TCPServerConnecntion: hier");
-
-        if (server.isClosed()) {
-            System.out.println("test");
-        }
-
         try (server;
              ObjectOutputStream out = new ObjectOutputStream(server.getOutputStream());
              ObjectInputStream in = new ObjectInputStream(server.getInputStream())
@@ -40,7 +34,7 @@ public class TCPServerConnection implements Callable<Histogram> {
 
             ParseDirectory parseDirectory;
             while (true) {
-                if (!Thread.currentThread().isInterrupted()) {
+                if (Thread.currentThread().isInterrupted()) {
                     throw new HistogramServiceException("TCPServerConnection: interrupted while sending parseDirectory");
                 }
 
@@ -50,11 +44,13 @@ public class TCPServerConnection implements Callable<Histogram> {
                 }
                 System.out.println("TCPServerConnection: send ParseDirectory " + parseDirectory.getDirektoryPath());
                 out.writeObject(parseDirectory);
+                out.flush();
             }
 
             System.out.println("TCPServerConnection: request GetResult");
             GetResult getResult = new GetResult();
             out.writeObject(getResult);
+            out.flush();
 
             // TODO no Interrupt possible while waiting for incoming Objects (BLOCKING)
             Object receivedMessage = in.readObject();

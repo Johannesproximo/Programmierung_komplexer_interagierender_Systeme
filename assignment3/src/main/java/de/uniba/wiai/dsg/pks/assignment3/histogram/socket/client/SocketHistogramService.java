@@ -22,15 +22,14 @@ public class SocketHistogramService implements HistogramService {
     private final BlockingQueue<ParseDirectory> messageQueueToServer = new LinkedBlockingQueue<>();
     private ExecutorService executor;
     private Future<Histogram> resultHistogramServer;
+    private SocketAddress address;
 
 
     public SocketHistogramService(String hostname, int port) {
         // REQUIRED FOR GRADING - DO NOT CHANGE SIGNATURE
         // but you can add code below
         Objects.requireNonNull(hostname, "hostname should not be null");
-        SocketAddress serverAddress = new InetSocketAddress(hostname, port);
-
-        connectToServer(serverAddress);
+        address = new InetSocketAddress(hostname, port);
     }
 
     private static Path getValidDirectoryPath(String rootDirectory) throws HistogramServiceException {
@@ -49,10 +48,11 @@ public class SocketHistogramService implements HistogramService {
     }
 
     private void connectToServer(SocketAddress serverAddress) {
-        try (Socket server = new Socket()) {
+        try {
+            Socket server = new Socket();
             server.connect(serverAddress);
             TCPServerConnection serverConnection = new TCPServerConnection(server, this.messageQueueToServer);
-
+            System.out.println("SocketHIstogramSErvice: Bin hier");
             this.executor = Executors.newSingleThreadExecutor();
             resultHistogramServer = executor.submit(serverConnection);
         } catch (IOException e) {
@@ -64,6 +64,7 @@ public class SocketHistogramService implements HistogramService {
     public Histogram calculateHistogram(String rootDirectory,
                                         String fileExtension) throws HistogramServiceException {
         try {
+            connectToServer(address);
             Objects.requireNonNull(fileExtension, "File extension should not be null");
             Path rootDirectoryPath = getValidDirectoryPath(rootDirectory);
 

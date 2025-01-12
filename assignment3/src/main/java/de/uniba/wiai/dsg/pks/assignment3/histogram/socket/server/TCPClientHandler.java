@@ -49,19 +49,17 @@ public class TCPClientHandler implements ClientHandler {
 
             try {
                 Object clientMessage;
-                while (true) {
+                while (isRunning.get()) {
                     clientMessage = in.readObject();
 
-                    if (clientMessage instanceof ParseDirectory) {
-                        ParseDirectory parseDirectory = (ParseDirectory) clientMessage;
+                    if (clientMessage instanceof ParseDirectory parseDirectory) {
                         System.out.println("TCPClientHandler: received ParseDirectory " + parseDirectory.getDirektoryPath());
 
                         ProcessParseDirectory processParseDirectory = new ProcessParseDirectory(parseDirectory, this);
                         executor.execute(processParseDirectory);
                     }
 
-                    if (clientMessage instanceof GetResult) {
-                        GetResult getResult = (GetResult) clientMessage;
+                    if (clientMessage instanceof GetResult getResult) {
                         System.out.println("TCPClientHandler: received GetResult");
 
                         ReturnResult returnResult = process(getResult);
@@ -70,11 +68,9 @@ public class TCPClientHandler implements ClientHandler {
                         System.out.println("TcpClientHandler: sent ReturnResult");
                     }
 
-                    if (clientMessage instanceof TerminateConnection) {
-                        TerminateConnection terminateConnection = (TerminateConnection) clientMessage;
+                    if (clientMessage instanceof TerminateConnection terminateConnection) {
                         System.out.println("TCPClientHandler: received TerminateConnection");
                         process(terminateConnection);
-                        break;
                     }
 
                 }
@@ -95,7 +91,6 @@ public class TCPClientHandler implements ClientHandler {
 
     @Override
     public void process(ParseDirectory parseDirectory) {
-        System.out.println("Processing: ParseDirectory " + parseDirectory.getDirektoryPath());
         Optional<Histogram> optionalHistogram = server.getCachedResult(parseDirectory);
 
         // Histogram available in catch -> update clientHistogram

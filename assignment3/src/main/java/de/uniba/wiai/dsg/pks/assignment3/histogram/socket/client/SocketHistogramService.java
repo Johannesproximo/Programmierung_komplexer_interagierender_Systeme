@@ -52,7 +52,7 @@ public class SocketHistogramService implements HistogramService {
             Socket server = new Socket();
             server.connect(serverAddress);
             TCPServerConnection serverConnection = new TCPServerConnection(server, this.messageQueueToServer);
-            System.out.println("SocketHIstogramSErvice: Bin hier");
+
             this.executor = Executors.newSingleThreadExecutor();
             resultHistogramServer = executor.submit(serverConnection);
         } catch (IOException e) {
@@ -76,6 +76,7 @@ public class SocketHistogramService implements HistogramService {
 
             return resultHistogramServer.get();
         } catch (InterruptedException e) {
+            executor.shutdownNow();
             throw new HistogramServiceException("Histogram Thread was interrupted while waiting for the Histogram from Server: " + e);
         } catch (ExecutionException e) {
             throw new HistogramServiceException("TCPServerConnection throw exception: " + e);

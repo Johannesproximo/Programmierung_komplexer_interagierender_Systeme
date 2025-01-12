@@ -100,10 +100,9 @@ public class TCPDirectoryServer implements DirectoryServer {
     @Override
     public ClientHandler connect(Socket socket) {
         TCPClientHandler incomingClient = new TCPClientHandler(socket, this);
+        executor.execute(incomingClient);
         connectedClients.add(incomingClient);
         System.out.println("TCPDirectoryServer: TCPClientHandler added - " + incomingClient);
-
-        executor.execute(incomingClient);
 
         return incomingClient;
     }

@@ -35,6 +35,9 @@ public class TCPServerConnection implements Callable<Histogram> {
             ParseDirectory parseDirectory;
             while (true) {
                 if (Thread.currentThread().isInterrupted()) {
+                    TerminateConnection terminateConnection = new TerminateConnection();
+                    out.writeObject(terminateConnection);
+                    out.flush();
                     throw new HistogramServiceException("TCPServerConnection: interrupted while sending parseDirectory");
                 }
 
@@ -47,29 +50,37 @@ public class TCPServerConnection implements Callable<Histogram> {
                 out.flush();
             }
 
-            System.out.println("TCPServerConnection: request GetResult");
+            System.out.println("TCPServerConnection: send GetResult");
             GetResult getResult = new GetResult();
             out.writeObject(getResult);
             out.flush();
 
-            // TODO no Interrupt possible while waiting for incoming Objects (BLOCKING)
-            Object receivedMessage = in.readObject();
-            if (Thread.currentThread().isInterrupted()) {
-                throw new HistogramServiceException("TCPServerConnection: interrupted while receiving ReturnResult");
+            // readObject in loop for possibility to interrupt Thread
+            server.setSoTimeout(1000);
+            Object receivedMessage;
+            while (true) {
+                try{
+                    // receive ReturnResult
+                    receivedMessage = in.readObject();
+                    break;
+                } catch( IOException e ) {
+                    if (Thread.currentThread().isInterrupted()) {
+                        TerminateConnection terminateConnection = new TerminateConnection();
+                        out.writeObject(terminateConnection);
+                        out.flush();
+                        throw new HistogramServiceException("TCPServerConnection: interrupted while receiving ReturnResult");
+                    }
+                }
             }
             System.out.println("TCPServerConnection: received ReturnResult");
-            if ((receivedMessage instanceof ReturnResult returnResult)) {
-
-                System.out.println("TCPServerConnection: send TerminateConnection");
-                TerminateConnection terminateConnection = new TerminateConnection();
-                out.writeObject(terminateConnection);
-
-                return returnResult.getHistogram();
-            }
-
             System.out.println("TCPServerConnection: send TerminateConnection");
             TerminateConnection terminateConnection = new TerminateConnection();
             out.writeObject(terminateConnection);
+            out.flush();
+
+            if ((receivedMessage instanceof ReturnResult returnResult)) {
+                return returnResult.getHistogram();
+            }
 
             throw new HistogramServiceException("No ReturnResult received from Server");
 

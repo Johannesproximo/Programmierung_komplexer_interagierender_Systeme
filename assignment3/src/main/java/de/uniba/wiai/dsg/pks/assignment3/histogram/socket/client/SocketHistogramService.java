@@ -3,6 +3,7 @@ package de.uniba.wiai.dsg.pks.assignment3.histogram.socket.client;
 import de.uniba.wiai.dsg.pks.assignment.model.Histogram;
 import de.uniba.wiai.dsg.pks.assignment.model.HistogramService;
 import de.uniba.wiai.dsg.pks.assignment.model.HistogramServiceException;
+import de.uniba.wiai.dsg.pks.assignment3.histogram.socket.shared.ParseDirectory;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -18,8 +19,8 @@ import java.util.Queue;
 import java.util.concurrent.*;
 
 public class SocketHistogramService implements HistogramService {
-    private final BlockingQueue<Path> messagesToServer = new LinkedBlockingQueue<>();
-    private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private final BlockingQueue<ParseDirectory> messageQueueToServer = new LinkedBlockingQueue<>();
+    private ExecutorService executor;
     private Future<Histogram> resultHistogramServer;
 
 
@@ -27,9 +28,9 @@ public class SocketHistogramService implements HistogramService {
         // REQUIRED FOR GRADING - DO NOT CHANGE SIGNATURE
         // but you can add code below
         Objects.requireNonNull(hostname, "hostname should not be null");
-        SocketAddress serverAdress = new InetSocketAddress(hostname, port);
+        SocketAddress serverAddress = new InetSocketAddress(hostname, port);
 
-        connectToServer(serverAdress);
+        connectToServer(serverAddress);
     }
 
     private static Path getValidDirectoryPath(String rootDirectory) throws HistogramServiceException {
@@ -47,67 +48,80 @@ public class SocketHistogramService implements HistogramService {
         return pathOfRootDirectory;
     }
 
-    private void connectToServer(SocketAddress serverAdress) {
-        try {
-            Socket server = new Socket();
-            server.connect(serverAdress);
+    private void connectToServer(SocketAddress serverAddress) {
+        try (Socket server = new Socket()) {
+            server.connect(serverAddress);
+            TCPServerConnection serverConnection = new TCPServerConnection(server, this.messageQueueToServer);
 
-            TCPServerConnection serverConnection = new TCPServerConnection(server, this.messagesToServer);
+            this.executor = Executors.newSingleThreadExecutor();
             resultHistogramServer = executor.submit(serverConnection);
         } catch (IOException e) {
-            System.err.println("Client Failed to connect to server " + e.getMessage());
+            System.err.println("Client Failed to connect to server - " + e);
         }
     }
 
     @Override
     public Histogram calculateHistogram(String rootDirectory,
                                         String fileExtension) throws HistogramServiceException {
-
-        Objects.requireNonNull(fileExtension, "File extension should not be null");
-        Path rootDirectoryPath = getValidDirectoryPath(rootDirectory);
-
-        Queue<Path> detectedDirectorys = traverseDirectoryTreeForDirectorys(rootDirectoryPath);
-
-        // Send detectedDirectory to Server
-        for (Path path : detectedDirectorys) {
-            messagesToServer.add(path);
-        }
-        messagesToServer.add(Path.of("ENDE"));
-
-        Histogram result;
         try {
-            result = resultHistogramServer.get();
+            Objects.requireNonNull(fileExtension, "File extension should not be null");
+            Path rootDirectoryPath = getValidDirectoryPath(rootDirectory);
+
+            Queue<Path> detectedDirectories = traverseDirectoryTreeForDirectories(rootDirectoryPath);
+
+            // Send(or Message) detectedDirectory to Server with messageQueueToServer
+            addDirectoryPathsToMessageQueue(fileExtension, detectedDirectories);
+
+
+            return resultHistogramServer.get();
         } catch (InterruptedException e) {
             throw new HistogramServiceException("Histogram Thread was interrupted while waiting for the Histogram from Server: " + e);
         } catch (ExecutionException e) {
-            throw new HistogramServiceException("Histogram connection Thread throw exeption: " + e);
+            throw new HistogramServiceException("TCPServerConnection throw exception: " + e);
         } finally {
-            shutdownServer();
+            shutDownExecutor();
         }
-        return result;
+
     }
 
-    private Queue<Path> traverseDirectoryTreeForDirectorys(Path rootDirectoryPath) throws HistogramServiceException {
+    private void addDirectoryPathsToMessageQueue(String fileExtension,
+                                                 Queue<Path> detectedDirectories) throws HistogramServiceException {
+        for (Path path : detectedDirectories) {
+            ParseDirectory parseDirectory = new ParseDirectory(path, fileExtension);
+            messageQueueToServer.add(parseDirectory);
+
+            if (Thread.currentThread().isInterrupted()) {
+                throw new HistogramServiceException("Thread was interrupted while add DirectoryPaths to MessageQueue");
+            }
+        }
+        ParseDirectory parseDirectoryEnde = new ParseDirectory(Path.of("ENDE"), "QUEUE-ENDE");
+        messageQueueToServer.add(parseDirectoryEnde);
+    }
+
+    private Queue<Path> traverseDirectoryTreeForDirectories(Path rootDirectoryPath) throws HistogramServiceException {
         Queue<Path> temporaryDirectoryList = new LinkedList<>();
         temporaryDirectoryList.add(rootDirectoryPath);
-        Queue<Path> detectedDirectorys = new LinkedList<>();
+        Queue<Path> detectedDirectories = new LinkedList<>();
 
         while (!temporaryDirectoryList.isEmpty()) {
             //take next directory out of tempDirectoryQueue
             Path currentDirectory = temporaryDirectoryList.poll();
-            detectedDirectorys.add(currentDirectory);
+            detectedDirectories.add(currentDirectory);
 
             try (DirectoryStream<Path> stream = Files.newDirectoryStream(currentDirectory)) {
                 for (Path file : stream) {
                     if (Files.isDirectory(file)) {
                         temporaryDirectoryList.add(file);
                     }
+                    if (Thread.currentThread().isInterrupted()) {
+                        throw new HistogramServiceException("Thread was interrupted while traversing DirectoryTree");
+                    }
                 }
             } catch (IOException e) {
-                throw new HistogramServiceException(e);
+                throw new HistogramServiceException("IOException while traversing DirectoryTree", e);
             }
         }
-        return detectedDirectorys;
+        return detectedDirectories;
     }
 
     @Override
@@ -115,9 +129,7 @@ public class SocketHistogramService implements HistogramService {
         return "SocketHistogramService";
     }
 
-    public void shutdownServer() {
-        // TODO: implement me
-
+    public void shutDownExecutor() throws HistogramServiceException {
         executor.shutdown();
         try {
             if (!executor.awaitTermination(60, TimeUnit.SECONDS)) {
@@ -129,6 +141,7 @@ public class SocketHistogramService implements HistogramService {
         } catch (InterruptedException e) {
             executor.shutdownNow();
             Thread.currentThread().interrupt();
+            throw new HistogramServiceException("Interrupted while shutdown Executor " + e);
         }
     }
 }

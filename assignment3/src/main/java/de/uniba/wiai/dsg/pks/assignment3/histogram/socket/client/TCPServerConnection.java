@@ -17,10 +17,10 @@ import java.util.concurrent.Callable;
 
 public class TCPServerConnection implements Callable<Histogram> {
     final Socket server;
-    BlockingQueue<Path> messagesToServer;
+    BlockingQueue<ParseDirectory> messagesToServer;
 
 
-    public TCPServerConnection(Socket socket, BlockingQueue<Path> messagesToServer) {
+    public TCPServerConnection(Socket socket, BlockingQueue<ParseDirectory> messagesToServer) {
         this.server = socket;
         this.messagesToServer = messagesToServer;
     }
@@ -34,20 +34,25 @@ public class TCPServerConnection implements Callable<Histogram> {
         ) {
             System.out.println("TCPServerConnection: connected");
 
-            Path path;
-            while ((path = messagesToServer.take()) != null) {
-                if (path.equals(Path.of("ENDE"))) {
+            ParseDirectory parseDirectory;
+            while ( true ) {
+                if( !Thread.currentThread().isInterrupted() ){
+                    throw new HistogramServiceException("TCPServerConnection: interrupted while sending parseDirectory");
+                }
+
+                parseDirectory = messagesToServer.take();
+                if (parseDirectory.getFileExtension().equals("QUEUE-ENDE")) {
                     break;
                 }
-                System.out.println("TCPServerConnection: send ParseDirectory: " + path);
-                ParseDirectory sendParseDirectory = new ParseDirectory(path);
-                out.writeObject(sendParseDirectory);
+                System.out.println("TCPServerConnection: send ParseDirectory " + parseDirectory.getDirektoryPath());
+                out.writeObject(parseDirectory);
             }
 
             System.out.println("TCPServerConnection: request GetResult");
             GetResult getResult = new GetResult();
             out.writeObject(getResult);
 
+            // TODO no Interrupt possible while waiting for incoming Objects (BLOCKING)
             Object receivedMessage = in.readObject();
             System.out.println("TCPServerConnection: received ReturnResult");
             if ((receivedMessage instanceof ReturnResult)) {
@@ -67,16 +72,13 @@ public class TCPServerConnection implements Callable<Histogram> {
             throw new HistogramServiceException("No ReturnResult received from Server");
 
         } catch (ClassNotFoundException e) {
-            System.err.println("Client: Class not found: " + e);
-            throw new HistogramServiceException("Client: Class not found: " + e);
+            throw new HistogramServiceException("TCPServerConnection: Class not found: " + e);
 
         } catch (IOException e) {
-            System.err.println("Exception by In/Out Stream: " + e);
             throw new HistogramServiceException("Exception by In/Out Stream: " + e);
 
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            System.err.println("ServerConnection Thread interrupted: " + e);
             throw new HistogramServiceException("ServerConnection Thread interrupted: " + e);
         }
     }

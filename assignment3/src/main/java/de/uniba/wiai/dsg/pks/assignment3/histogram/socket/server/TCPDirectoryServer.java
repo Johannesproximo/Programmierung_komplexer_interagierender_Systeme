@@ -9,16 +9,14 @@ import java.net.Socket;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class TCPDirectoryServer implements DirectoryServer {
     ExecutorService executor;
     AtomicBoolean isRunning = new AtomicBoolean(false);
-    ClientsOrganisation clients = new ClientsOrganisation();
+    // ClientsOrganisation clients = new ClientsOrganisation();
+    ConcurrentLinkedQueue<TCPClientHandler> connectedClients = new ConcurrentLinkedQueue<TCPClientHandler>();
     ConcurrentHashMap<Integer, Histogram> cache = new ConcurrentHashMap();
     private int port;
 
@@ -35,7 +33,12 @@ public class TCPDirectoryServer implements DirectoryServer {
     @Override
     public void disconnect(ClientHandler clientHandler) {
         // TODO implement me
-
+        if( connectedClients.contains(clientHandler) ) {
+            connectedClients.remove(clientHandler);
+            System.out.println("TCPDirectoryServer: TCPClientHandler removed - " + clientHandler);
+        } else {
+            System.err.println("TCPDirectoryServer: clientHandler does not exist - " + clientHandler);
+        }
     }
 
     @Override
@@ -96,9 +99,11 @@ public class TCPDirectoryServer implements DirectoryServer {
     public ClientHandler connect(Socket socket) {
         // TODO: implement me
         TCPClientHandler incomingClient = new TCPClientHandler(socket, this);
+        connectedClients.add(incomingClient);
+        System.out.println("TCPDirectoryServer: TCPClientHandler added - " + incomingClient);
 
-        ClientInformation client = new ClientInformation(incomingClient);
-        clients.addClient(client);
+        // ClientInformation client = new ClientInformation(incomingClient);
+        // clients.addClient(client);
 
         executor.submit(incomingClient);
 

@@ -11,7 +11,6 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
-import java.nio.file.Path;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.Callable;
 
@@ -27,6 +26,11 @@ public class TCPServerConnection implements Callable<Histogram> {
 
     @Override
     public Histogram call() throws HistogramServiceException {
+        System.out.println("TCPServerConnecntion: hier");
+
+        if (server.isClosed()) {
+            System.out.println("test");
+        }
 
         try (server;
              ObjectOutputStream out = new ObjectOutputStream(server.getOutputStream());
@@ -35,8 +39,8 @@ public class TCPServerConnection implements Callable<Histogram> {
             System.out.println("TCPServerConnection: connected");
 
             ParseDirectory parseDirectory;
-            while ( true ) {
-                if( !Thread.currentThread().isInterrupted() ){
+            while (true) {
+                if (!Thread.currentThread().isInterrupted()) {
                     throw new HistogramServiceException("TCPServerConnection: interrupted while sending parseDirectory");
                 }
 
@@ -54,9 +58,11 @@ public class TCPServerConnection implements Callable<Histogram> {
 
             // TODO no Interrupt possible while waiting for incoming Objects (BLOCKING)
             Object receivedMessage = in.readObject();
+            if (Thread.currentThread().isInterrupted()) {
+                throw new HistogramServiceException("TCPServerConnection: interrupted while receiving ReturnResult");
+            }
             System.out.println("TCPServerConnection: received ReturnResult");
-            if ((receivedMessage instanceof ReturnResult)) {
-                ReturnResult returnResult = (ReturnResult) receivedMessage;
+            if ((receivedMessage instanceof ReturnResult returnResult)) {
 
                 System.out.println("TCPServerConnection: send TerminateConnection");
                 TerminateConnection terminateConnection = new TerminateConnection();

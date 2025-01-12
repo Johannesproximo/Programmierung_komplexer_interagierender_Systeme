@@ -6,34 +6,30 @@ import de.uniba.wiai.dsg.pks.assignment3.histogram.socket.shared.ParseDirectory;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.util.LinkedList;
-import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class TCPDirectoryServer implements DirectoryServer {
-    ExecutorService executor;
     AtomicBoolean isRunning = new AtomicBoolean(false);
-    // ClientsOrganisation clients = new ClientsOrganisation();
-    ConcurrentLinkedQueue<TCPClientHandler> connectedClients = new ConcurrentLinkedQueue<TCPClientHandler>();
-    ConcurrentHashMap<Integer, Histogram> cache = new ConcurrentHashMap();
-    private int port;
+    ConcurrentLinkedQueue<TCPClientHandler> connectedClients = new ConcurrentLinkedQueue<>();
+    ConcurrentHashMap<Integer, Histogram> cache = new ConcurrentHashMap<>();
+    ExecutorService executor;
+    int port;
 
     @Override
     public void startServer(int port) throws DirectoryServerException {
-        // TODO: implement me
-        this.executor = Executors.newCachedThreadPool();
+        // TODO: DirectoryServerException ???
         isRunning.set(true);
         this.port = port;
 
+        this.executor = Executors.newCachedThreadPool();
         executor.submit(this);
     }
 
     @Override
     public void disconnect(ClientHandler clientHandler) {
-        // TODO implement me
-        if( connectedClients.contains(clientHandler) ) {
+        if (connectedClients.contains(clientHandler)) {
             connectedClients.remove(clientHandler);
             System.out.println("TCPDirectoryServer: TCPClientHandler removed - " + clientHandler);
         } else {
@@ -43,8 +39,15 @@ public class TCPDirectoryServer implements DirectoryServer {
 
     @Override
     public void shutdownServer() throws DirectoryServerException {
-        // TODO: implement me
         this.isRunning.set(false);
+
+        // Disconnect TCPClients
+        if (connectedClients.size() > 0) {
+            System.out.println("TCPDirectoryServer: cleaning connected TCPClients");
+            for (TCPClientHandler client : connectedClients) {
+                disconnect(client);
+            }
+        }
 
         executor.shutdown();
         try {
@@ -74,9 +77,9 @@ public class TCPDirectoryServer implements DirectoryServer {
                 }
             }
         } catch (IllegalArgumentException e) {
-            System.err.println("Port is outside valid port values, which is between 0 and 65535, inclusive " + e.getMessage());
+            System.err.println("TCPDirectoryServer: Port is outside valid port values, which is between 0 and 65535, inclusive " + e);
         } catch (IOException e) {
-            System.err.println("Could not listen on port: " + port + " " + e.getMessage());
+            System.err.println("TCPDirectoryServer: Could not listen on port: " + port + " " + e);
         }
     }
 
@@ -84,8 +87,7 @@ public class TCPDirectoryServer implements DirectoryServer {
     public Optional<Histogram> getCachedResult(ParseDirectory request) {
         // TODO: implement me
         int keyHash = request.getDirektoryPath().hashCode();
-        Optional<Histogram> optionalHistogram = Optional.ofNullable(cache.get(keyHash));
-        return optionalHistogram;
+        return Optional.ofNullable(cache.get(keyHash));
     }
 
     @Override
@@ -97,15 +99,11 @@ public class TCPDirectoryServer implements DirectoryServer {
 
     @Override
     public ClientHandler connect(Socket socket) {
-        // TODO: implement me
         TCPClientHandler incomingClient = new TCPClientHandler(socket, this);
         connectedClients.add(incomingClient);
         System.out.println("TCPDirectoryServer: TCPClientHandler added - " + incomingClient);
 
-        // ClientInformation client = new ClientInformation(incomingClient);
-        // clients.addClient(client);
-
-        executor.submit(incomingClient);
+        executor.execute(incomingClient);
 
         return incomingClient;
     }

@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
@@ -24,6 +25,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.LongAdder;
 
 @ThreadSafe
 public class TCPClientHandler implements ClientHandler {
@@ -37,6 +39,7 @@ public class TCPClientHandler implements ClientHandler {
     private final Histogram clientHistogram = new Histogram();
     Semaphore clientHistogramLock = new Semaphore(1, true);
     private ExecutorService executor;
+    private final LongAdder counterRunningParseDirectories = new LongAdder();
 
     public TCPClientHandler(Socket client, TCPDirectoryServer server) {
         this.client = client;
@@ -45,6 +48,7 @@ public class TCPClientHandler implements ClientHandler {
 
     @Override
     public void run() {
+
         this.executor = Executors.newCachedThreadPool();
         try (client;
              ObjectInputStream in = new ObjectInputStream(client.getInputStream());
@@ -55,30 +59,46 @@ public class TCPClientHandler implements ClientHandler {
             System.out.println("TCPClientHandler: connected");
 
             try {
+
+
+
+                client.setSoTimeout(500);
                 Object clientMessage;
+
+                // readObject in loop for possibility to interrupt Thread
                 while (isRunning.get()) {
-                    // TODO Interrupt Handling is missing
-                    clientMessage = in.readObject();
+                    try{
+                        clientMessage = in.readObject();
 
-                    if (clientMessage instanceof ParseDirectory parseDirectory) {
-                        System.out.println("TCPClientHandler: received ParseDirectory " + parseDirectory.getDirektoryPath());
+                        if (clientMessage instanceof ParseDirectory parseDirectory) {
+                            System.out.println("TCPClientHandler: received ParseDirectory " + parseDirectory.getDirektoryPath());
 
-                        ProcessParseDirectory processParseDirectory = new ProcessParseDirectory(parseDirectory, this);
-                        executor.execute(processParseDirectory);
-                    }
+                            ProcessParseDirectory processParseDirectory = new ProcessParseDirectory(parseDirectory, this);
+                            executor.execute(processParseDirectory);
+                        }
+                        else if (clientMessage instanceof GetResult getResult) {
+                            System.out.println("TCPClientHandler: received GetResult");
 
-                    if (clientMessage instanceof GetResult getResult) {
-                        System.out.println("TCPClientHandler: received GetResult");
+                            ReturnResult returnResult = process(getResult);
+                            if(returnResult == null){
+                                this.isRunning.set(false);
+                            }
+                            else{
+                                out.writeObject(returnResult);
+                                out.flush();
+                                System.out.println("TcpClientHandler: sent ReturnResult");
+                            }
 
-                        ReturnResult returnResult = process(getResult);
-                        out.writeObject(returnResult);
-                        out.flush();
-                        System.out.println("TcpClientHandler: sent ReturnResult");
-                    }
+                        }
+                        else if(clientMessage instanceof TerminateConnection terminateConnection) {
+                            System.out.println("TCPClientHandler: received TerminateConnection");
+                            process(terminateConnection);
+                        }
 
-                    if (clientMessage instanceof TerminateConnection terminateConnection) {
-                        System.out.println("TCPClientHandler: received TerminateConnection");
-                        process(terminateConnection);
+                    }catch(SocketTimeoutException e ) {
+                        if (Thread.currentThread().isInterrupted()) {
+                            isRunning.set(false);
+                        }
                     }
 
                 }
@@ -152,6 +172,14 @@ public class TCPClientHandler implements ClientHandler {
 
     @Override
     public ReturnResult process(GetResult getResult) {
+
+        // check that all threads that calculate a histogram are finished before returning whole histogram
+        // in case an interruption occurred, signal calling method of received interruption
+        while(0 < this.counterRunningParseDirectories.longValue()){
+            if(Thread.currentThread().isInterrupted()){
+                return null;
+            }
+        }
         return new ReturnResult(getHistogramThreadSave());
     }
 
@@ -202,6 +230,14 @@ public class TCPClientHandler implements ClientHandler {
             Thread.currentThread().interrupt();
             System.out.println("TCPClientHandler: interrupted while shutdown executor" + e);
         }
+    }
+
+    public void incrementCounterForRunningParsers(){
+        this.counterRunningParseDirectories.increment();
+    }
+
+    public void decrementCounterForRunningParsers(){
+        this.counterRunningParseDirectories.decrement();
     }
 
 }

@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.Callable;
 
@@ -65,7 +66,7 @@ public class TCPServerConnection implements Callable<Histogram> {
             out.flush();
 
             // readObject in loop for possibility to interrupt Thread
-            server.setSoTimeout(1000);
+            server.setSoTimeout(500);
             Object receivedMessage;
             while (true) {
                 try{
@@ -73,13 +74,15 @@ public class TCPServerConnection implements Callable<Histogram> {
                     receivedMessage = in.readObject();
                     System.out.println("TCPServerConnection: received ReturnResult");
                     break;
-                } catch( IOException e ) {
+                }catch(SocketTimeoutException e ) {
+
                     if (Thread.currentThread().isInterrupted()) {
                         TerminateConnection terminateConnection = new TerminateConnection();
                         out.writeObject(terminateConnection);
                         out.flush();
                         throw new HistogramServiceException("TCPServerConnection: interrupted while receiving ReturnResult");
                     }
+
                 }
             }
 
@@ -99,7 +102,6 @@ public class TCPServerConnection implements Callable<Histogram> {
 
         } catch (IOException e) {
             throw new HistogramServiceException("TCPServerConnection: Exception by In/Out Stream: " + e);
-
         }
     }
 }

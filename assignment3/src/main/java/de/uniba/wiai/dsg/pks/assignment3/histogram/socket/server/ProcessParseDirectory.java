@@ -18,6 +18,8 @@ public class ProcessParseDirectory implements Runnable {
 
     @Override
     public void run() {
+        this.tcpClientHandler.incrementCounterForRunningParsers();
         tcpClientHandler.process(parseDirectory);
+        this.tcpClientHandler.decrementCounterForRunningParsers();
     }
 }

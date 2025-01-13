@@ -52,17 +52,14 @@ public class SocketHistogramService implements HistogramService {
         return pathOfRootDirectory;
     }
 
-    private void connectToServer(SocketAddress serverAddress) {
-        try {
+    private void connectToServer(SocketAddress serverAddress) throws IOException{
             Socket server = new Socket();
             server.connect(serverAddress);
             TCPServerConnection serverConnection = new TCPServerConnection(server, this.messageQueueToServer);
 
             this.executor = Executors.newSingleThreadExecutor();
             resultHistogramServer = executor.submit(serverConnection);
-        } catch (IOException e) {
-            System.err.println("Client Failed to connect to server - " + e);
-        }
+
     }
 
     @Override
@@ -72,7 +69,12 @@ public class SocketHistogramService implements HistogramService {
             Objects.requireNonNull(fileExtension, "File extension should not be null");
             Path rootDirectoryPath = getValidDirectoryPath(rootDirectory);
 
-            connectToServer(address);
+            try{
+                connectToServer(address);
+            }catch(IOException e){
+                System.err.println("Failure when connecting to server");
+                throw new HistogramServiceException("Failure when connecting to server", e);
+            }
 
             Queue<Path> detectedDirectories = traverseDirectoryTreeForDirectories(rootDirectoryPath);
 
@@ -81,6 +83,8 @@ public class SocketHistogramService implements HistogramService {
 
 
             return resultHistogramServer.get();
+        }catch(HistogramServiceException e){
+            throw new HistogramServiceException("Missing returned histogram from server", e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             executor.shutdownNow();

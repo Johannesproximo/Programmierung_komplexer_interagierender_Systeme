@@ -8,6 +8,8 @@ import net.jcip.annotations.ThreadSafe;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.net.SocketException;
+import java.net.SocketTimeoutException;
 import java.util.Optional;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -21,13 +23,17 @@ public class TCPDirectoryServer implements DirectoryServer {
     @GuardedBy( value = "CocurrentHashMap")
     private final ConcurrentHashMap<Integer, Histogram> cache = new ConcurrentHashMap<>();
     private ExecutorService executor;
-    private int port;
+    private ServerSocket serverSocket;
 
     @Override
     public void startServer(int port) throws DirectoryServerException {
-        // TODO: DirectoryServerException ???
         isRunning.set(true);
-        this.port = port;
+        try{
+            this.serverSocket = new ServerSocket(port);
+        }
+        catch(IOException exc){
+            throw new DirectoryServerException("TCPDirectoryServer: Failed to setup new ServerSocket", exc);
+        }
 
         this.executor = Executors.newCachedThreadPool();
         executor.submit(this);
@@ -71,19 +77,22 @@ public class TCPDirectoryServer implements DirectoryServer {
 
     @Override
     public void run() {
-        try (ServerSocket serverSocket = new ServerSocket(port)) {
-            serverSocket.setSoTimeout(1000);
-            while (isRunning.get()) {
-                try {
-                    connect(serverSocket.accept());
-                } catch (IOException e) {
-                    // swallow Exception after 1000 ms waiting if no connection was established
-                }
+        try {
+            this.serverSocket.setSoTimeout(1000);
+        }catch(SocketException exc){
+            this.isRunning.set(false);
+            System.out.println("TCPDirectoryServer: Return from TCPDirectoryServer-Thread");
+            return;
+        }
+
+        while (isRunning.get()) {
+            try {
+                connect(serverSocket.accept());
+            } catch (SocketTimeoutException e) {
+                // swallow Exception after 1000 ms waiting if no connection was established
+            } catch(IOException e){
+                this.isRunning.set(false);
             }
-        } catch (IllegalArgumentException e) {
-            System.err.println("TCPDirectoryServer: Port is outside valid port values, which is between 0 and 65535 (inclusive) " + e);
-        } catch (IOException e) {
-            System.err.println("TCPDirectoryServer: Could not listen on port: " + port + " " + e);
         }
     }
 
@@ -96,7 +105,7 @@ public class TCPDirectoryServer implements DirectoryServer {
     @Override
     public void putInCache(ParseDirectory request, Histogram result) {
         int keyHash = request.getDirektoryPath().hashCode();
-        cache.putIfAbsent(keyHash, result);
+        cache.putIfAbsent(keyHash, result.copy());
     }
 
     @Override

@@ -29,6 +29,7 @@ public class TCPDirectoryServer implements DirectoryServer {
 
     @Override
     public void disconnect(ClientHandler clientHandler) {
+
         if (connectedClients.contains(clientHandler)) {
             connectedClients.remove(clientHandler);
             System.out.println("TCPDirectoryServer: TCPClientHandler removed - " + clientHandler);

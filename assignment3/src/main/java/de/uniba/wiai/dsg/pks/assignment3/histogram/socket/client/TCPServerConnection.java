@@ -40,7 +40,7 @@ public class TCPServerConnection implements Callable<Histogram> {
                     out.flush();
                     throw new HistogramServiceException("TCPServerConnection: interrupted while sending parseDirectory");
                 }
-
+                //try
                 parseDirectory = messagesToServer.take();
                 if (parseDirectory.getFileExtension().equals("QUEUE-ENDE")) {
                     break;

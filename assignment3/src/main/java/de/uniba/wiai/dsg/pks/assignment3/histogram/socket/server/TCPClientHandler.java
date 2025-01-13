@@ -149,6 +149,7 @@ public class TCPClientHandler implements ClientHandler {
 
     @Override
     public void process(TerminateConnection terminateConnection) {
+        //ProcessParseDirectory interupt
         server.disconnect(this);
         isRunning.set(false);
     }

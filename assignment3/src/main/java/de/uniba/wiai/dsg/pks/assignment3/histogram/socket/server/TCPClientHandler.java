@@ -191,10 +191,10 @@ public class TCPClientHandler implements ClientHandler {
 
         executor.shutdown();
         try {
-            if (!executor.awaitTermination(60, TimeUnit.SECONDS)) {
+            if (!executor.awaitTermination(200, TimeUnit.MILLISECONDS)) {
                 executor.shutdownNow();
             }
-            if (!executor.awaitTermination(60, TimeUnit.SECONDS)) {
+            if (!executor.awaitTermination(200, TimeUnit.MILLISECONDS)) {
                 System.err.println("TCPClientHandler: Executor did not terminate");
             }
         } catch (InterruptedException e) {

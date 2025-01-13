@@ -39,14 +39,18 @@ public class TCPServerConnection implements Callable<Histogram> {
 
             ParseDirectory parseDirectory;
             while (true) {
-                if (Thread.currentThread().isInterrupted()) {
+                try {
+                    if (Thread.currentThread().isInterrupted()) {
+                        throw new InterruptedException();
+                    }
+                    parseDirectory = messagesToServer.take();
+                } catch (InterruptedException e){
                     TerminateConnection terminateConnection = new TerminateConnection();
                     out.writeObject(terminateConnection);
                     out.flush();
                     throw new HistogramServiceException("TCPServerConnection: interrupted while sending parseDirectory");
                 }
-                // TODO Try Catch
-                parseDirectory = messagesToServer.take();
+
                 if (parseDirectory.getFileExtension().equals("QUEUE-ENDE")) {
                     break;
                 }
@@ -96,9 +100,6 @@ public class TCPServerConnection implements Callable<Histogram> {
         } catch (IOException e) {
             throw new HistogramServiceException("TCPServerConnection: Exception by In/Out Stream: " + e);
 
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new HistogramServiceException("TCPServerConnection: ServerConnection Thread interrupted: " + e);
         }
     }
 }

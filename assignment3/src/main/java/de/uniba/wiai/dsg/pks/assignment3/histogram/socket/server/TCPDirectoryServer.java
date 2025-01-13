@@ -2,6 +2,8 @@ package de.uniba.wiai.dsg.pks.assignment3.histogram.socket.server;
 
 import de.uniba.wiai.dsg.pks.assignment.model.Histogram;
 import de.uniba.wiai.dsg.pks.assignment3.histogram.socket.shared.ParseDirectory;
+import net.jcip.annotations.GuardedBy;
+import net.jcip.annotations.ThreadSafe;
 
 import java.io.IOException;
 import java.net.ServerSocket;
@@ -10,12 +12,16 @@ import java.util.Optional;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+@ThreadSafe
 public class TCPDirectoryServer implements DirectoryServer {
-    AtomicBoolean isRunning = new AtomicBoolean(false);
-    ConcurrentLinkedQueue<TCPClientHandler> connectedClients = new ConcurrentLinkedQueue<>();
-    ConcurrentHashMap<Integer, Histogram> cache = new ConcurrentHashMap<>();
-    ExecutorService executor;
-    int port;
+    @GuardedBy( value = "AtomicBoolean")
+    private final AtomicBoolean isRunning = new AtomicBoolean(false);
+    @GuardedBy( value = "CocurrentLinkedQueue")
+    private final ConcurrentLinkedQueue<TCPClientHandler> connectedClients = new ConcurrentLinkedQueue<>();
+    @GuardedBy( value = "CocurrentHashMap")
+    private final ConcurrentHashMap<Integer, Histogram> cache = new ConcurrentHashMap<>();
+    private ExecutorService executor;
+    private int port;
 
     @Override
     public void startServer(int port) throws DirectoryServerException {
@@ -29,8 +35,7 @@ public class TCPDirectoryServer implements DirectoryServer {
 
     @Override
     public void disconnect(ClientHandler clientHandler) {
-        if (connectedClients.contains(clientHandler)) {
-            connectedClients.remove(clientHandler);
+        if (connectedClients.remove(clientHandler)) {
             System.out.println("TCPDirectoryServer: TCPClientHandler removed - " + clientHandler);
         } else {
             System.err.println("TCPDirectoryServer: clientHandler does not exist - " + clientHandler);
@@ -55,18 +60,17 @@ public class TCPDirectoryServer implements DirectoryServer {
                 executor.shutdownNow();
             }
             if (!executor.awaitTermination(60, TimeUnit.SECONDS)) {
-                System.err.println("Executor did not terminate");
+                System.err.println("TCPDirectoryServer: Executor did not terminate");
             }
         } catch (InterruptedException e) {
             executor.shutdownNow();
             Thread.currentThread().interrupt();
-            throw new DirectoryServerException("interrupted while shutdown executor", e);
+            throw new DirectoryServerException("TCPDirectoryServer: interrupted while shutdown executor", e);
         }
     }
 
     @Override
     public void run() {
-        // TODO: implement me
         try (ServerSocket serverSocket = new ServerSocket(port)) {
             serverSocket.setSoTimeout(1000);
             while (isRunning.get()) {
@@ -77,7 +81,7 @@ public class TCPDirectoryServer implements DirectoryServer {
                 }
             }
         } catch (IllegalArgumentException e) {
-            System.err.println("TCPDirectoryServer: Port is outside valid port values, which is between 0 and 65535, inclusive " + e);
+            System.err.println("TCPDirectoryServer: Port is outside valid port values, which is between 0 and 65535 (inclusive) " + e);
         } catch (IOException e) {
             System.err.println("TCPDirectoryServer: Could not listen on port: " + port + " " + e);
         }
@@ -85,14 +89,12 @@ public class TCPDirectoryServer implements DirectoryServer {
 
     @Override
     public Optional<Histogram> getCachedResult(ParseDirectory request) {
-        // TODO: implement me
         int keyHash = request.getDirektoryPath().hashCode();
         return Optional.ofNullable(cache.get(keyHash));
     }
 
     @Override
     public void putInCache(ParseDirectory request, Histogram result) {
-        // TODO: implement me
         int keyHash = request.getDirektoryPath().hashCode();
         cache.putIfAbsent(keyHash, result);
     }
@@ -103,7 +105,6 @@ public class TCPDirectoryServer implements DirectoryServer {
         executor.execute(incomingClient);
         connectedClients.add(incomingClient);
         System.out.println("TCPDirectoryServer: TCPClientHandler added - " + incomingClient);
-
         return incomingClient;
     }
 

@@ -6,6 +6,8 @@ import de.uniba.wiai.dsg.pks.assignment3.histogram.socket.shared.GetResult;
 import de.uniba.wiai.dsg.pks.assignment3.histogram.socket.shared.ParseDirectory;
 import de.uniba.wiai.dsg.pks.assignment3.histogram.socket.shared.ReturnResult;
 import de.uniba.wiai.dsg.pks.assignment3.histogram.socket.shared.TerminateConnection;
+import net.jcip.annotations.GuardedBy;
+import net.jcip.annotations.ThreadSafe;
 
 import java.io.IOException;
 import java.io.ObjectInputStream;
@@ -14,9 +16,12 @@ import java.net.Socket;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.Callable;
 
+@ThreadSafe
 public class TCPServerConnection implements Callable<Histogram> {
-    final Socket server;
-    BlockingQueue<ParseDirectory> messagesToServer;
+    @GuardedBy( value = "final")
+    private final Socket server;
+    @GuardedBy( value = "BlockingQueue")
+    private final BlockingQueue<ParseDirectory> messagesToServer;
 
 
     public TCPServerConnection(Socket socket, BlockingQueue<ParseDirectory> messagesToServer) {
@@ -40,14 +45,14 @@ public class TCPServerConnection implements Callable<Histogram> {
                     out.flush();
                     throw new HistogramServiceException("TCPServerConnection: interrupted while sending parseDirectory");
                 }
-
+                // TODO Try Catch
                 parseDirectory = messagesToServer.take();
                 if (parseDirectory.getFileExtension().equals("QUEUE-ENDE")) {
                     break;
                 }
-                System.out.println("TCPServerConnection: send ParseDirectory " + parseDirectory.getDirektoryPath());
                 out.writeObject(parseDirectory);
                 out.flush();
+                System.out.println("TCPServerConnection: send ParseDirectory " + parseDirectory.getDirektoryPath());
             }
 
             System.out.println("TCPServerConnection: send GetResult");
@@ -62,6 +67,7 @@ public class TCPServerConnection implements Callable<Histogram> {
                 try{
                     // receive ReturnResult
                     receivedMessage = in.readObject();
+                    System.out.println("TCPServerConnection: received ReturnResult");
                     break;
                 } catch( IOException e ) {
                     if (Thread.currentThread().isInterrupted()) {
@@ -72,7 +78,7 @@ public class TCPServerConnection implements Callable<Histogram> {
                     }
                 }
             }
-            System.out.println("TCPServerConnection: received ReturnResult");
+
             System.out.println("TCPServerConnection: send TerminateConnection");
             TerminateConnection terminateConnection = new TerminateConnection();
             out.writeObject(terminateConnection);
@@ -82,17 +88,17 @@ public class TCPServerConnection implements Callable<Histogram> {
                 return returnResult.getHistogram();
             }
 
-            throw new HistogramServiceException("No ReturnResult received from Server");
+            throw new HistogramServiceException("TCPServerConnection: ReturnResult received from Server was not appropriated");
 
         } catch (ClassNotFoundException e) {
             throw new HistogramServiceException("TCPServerConnection: Class not found: " + e);
 
         } catch (IOException e) {
-            throw new HistogramServiceException("Exception by In/Out Stream: " + e);
+            throw new HistogramServiceException("TCPServerConnection: Exception by In/Out Stream: " + e);
 
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new HistogramServiceException("ServerConnection Thread interrupted: " + e);
+            throw new HistogramServiceException("TCPServerConnection: ServerConnection Thread interrupted: " + e);
         }
     }
 }

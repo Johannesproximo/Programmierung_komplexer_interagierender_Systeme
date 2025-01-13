@@ -4,6 +4,8 @@ import de.uniba.wiai.dsg.pks.assignment.model.Histogram;
 import de.uniba.wiai.dsg.pks.assignment.model.HistogramService;
 import de.uniba.wiai.dsg.pks.assignment.model.HistogramServiceException;
 import de.uniba.wiai.dsg.pks.assignment3.histogram.socket.shared.ParseDirectory;
+import net.jcip.annotations.GuardedBy;
+import net.jcip.annotations.ThreadSafe;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -18,11 +20,14 @@ import java.util.Objects;
 import java.util.Queue;
 import java.util.concurrent.*;
 
+@ThreadSafe
 public class SocketHistogramService implements HistogramService {
+    @GuardedBy( value = "BlockingQueue")
     private final BlockingQueue<ParseDirectory> messageQueueToServer = new LinkedBlockingQueue<>();
+    @GuardedBy( value = "final")
+    private final SocketAddress address;
     private ExecutorService executor;
     private Future<Histogram> resultHistogramServer;
-    private SocketAddress address;
 
 
     public SocketHistogramService(String hostname, int port) {
@@ -64,18 +69,20 @@ public class SocketHistogramService implements HistogramService {
     public Histogram calculateHistogram(String rootDirectory,
                                         String fileExtension) throws HistogramServiceException {
         try {
-            connectToServer(address);
             Objects.requireNonNull(fileExtension, "File extension should not be null");
             Path rootDirectoryPath = getValidDirectoryPath(rootDirectory);
 
+            connectToServer(address);
+
             Queue<Path> detectedDirectories = traverseDirectoryTreeForDirectories(rootDirectoryPath);
 
-            // Send(or Message) detectedDirectory to Server with messageQueueToServer
+            // Send detectedDirectories to Server with support of messageQueueToServer
             addDirectoryPathsToMessageQueue(fileExtension, detectedDirectories);
 
 
             return resultHistogramServer.get();
         } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
             executor.shutdownNow();
             throw new HistogramServiceException("Histogram Thread was interrupted while waiting for the Histogram from Server: " + e);
         } catch (ExecutionException e) {

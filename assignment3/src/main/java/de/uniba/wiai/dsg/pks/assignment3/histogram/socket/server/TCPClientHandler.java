@@ -6,6 +6,8 @@ import de.uniba.wiai.dsg.pks.assignment3.histogram.socket.shared.GetResult;
 import de.uniba.wiai.dsg.pks.assignment3.histogram.socket.shared.ParseDirectory;
 import de.uniba.wiai.dsg.pks.assignment3.histogram.socket.shared.ReturnResult;
 import de.uniba.wiai.dsg.pks.assignment3.histogram.socket.shared.TerminateConnection;
+import net.jcip.annotations.GuardedBy;
+import net.jcip.annotations.ThreadSafe;
 
 import java.io.IOException;
 import java.io.ObjectInputStream;
@@ -23,11 +25,16 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+@ThreadSafe
 public class TCPClientHandler implements ClientHandler {
+    @GuardedBy(value = "final")
     private final Socket client;
+    @GuardedBy(value = "final")
     private final TCPDirectoryServer server;
-    private final Histogram clientHistogram = new Histogram();
+    @GuardedBy(value = "AtomicBoolean")
     private final AtomicBoolean isRunning = new AtomicBoolean(false);
+    @GuardedBy(value = "clientHistogramLock")
+    private final Histogram clientHistogram = new Histogram();
     Semaphore clientHistogramLock = new Semaphore(1, true);
     private ExecutorService executor;
 
@@ -50,6 +57,7 @@ public class TCPClientHandler implements ClientHandler {
             try {
                 Object clientMessage;
                 while (isRunning.get()) {
+                    // TODO Interrupt Handling is missing
                     clientMessage = in.readObject();
 
                     if (clientMessage instanceof ParseDirectory parseDirectory) {
@@ -75,15 +83,15 @@ public class TCPClientHandler implements ClientHandler {
 
                 }
             } catch (ClassNotFoundException e) {
-                System.err.println("Class of a serialized object cannot be found: " + e.getMessage());
+                System.err.println("TCPClientHandler: Class of a serialized object cannot be found: " + e.getMessage());
             } catch (IOException e) {
-                System.err.println("Error by receiving and sending Messages: " + e);
+                System.err.println("TCPClientHandler: Error by receiving and sending Messages: " + e);
             } finally {
                 System.out.println("TCPClientHandler: Terminated");
             }
 
         } catch (IOException e) {
-            System.err.println("Error by establishing input/outputStream: " + e);
+            System.err.println("TCPClientHandler: Error by establishing input/outputStream: " + e);
         } finally {
             shutdownClientHandler();
         }
@@ -93,12 +101,12 @@ public class TCPClientHandler implements ClientHandler {
     public void process(ParseDirectory parseDirectory) {
         Optional<Histogram> optionalHistogram = server.getCachedResult(parseDirectory);
 
-        // Histogram available in catch -> update clientHistogram
+        // If Histogram available in catch -> just update clientHistogram
         if (optionalHistogram.isPresent()) {
             addHistogramThreadSave(optionalHistogram.get());
         }
 
-        // Histogram not in catch -> calculate Histogram -> put in catch -> update clintHistogram
+        // If Histogram not in catch -> calculate Histogram -> put in catch -> update clintHistogram
         Histogram currentDirectoryHistogram = calculateHistogramForPath(parseDirectory.getDirektoryPath(), parseDirectory.getFileExtension());
         server.putInCache(parseDirectory, currentDirectoryHistogram);
         addHistogramThreadSave(currentDirectoryHistogram);
@@ -134,10 +142,10 @@ public class TCPClientHandler implements ClientHandler {
             currentDirectoryHistogram.updateHistogram(null, 0,
                     0, 1, 0);
         } catch (IOException e) {
-            System.err.println("IOException by calculate Histogram for Files in Directory" + e);
+            System.err.println("TCPClientHandler: IOException by calculate Histogram for Files in Directory" + e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            System.err.println("Interruption by calculate Histogram for Files in Directory" + e);
+            System.err.println("TCPClientHandler: Interruption by calculate Histogram for Files in Directory" + e);
         }
         return currentDirectoryHistogram;
     }
@@ -149,9 +157,8 @@ public class TCPClientHandler implements ClientHandler {
 
     @Override
     public void process(TerminateConnection terminateConnection) {
-        //ProcessParseDirectory interupt
-        server.disconnect(this);
         isRunning.set(false);
+        server.disconnect(this);
     }
 
     private void addHistogramThreadSave(Histogram histogram) {
@@ -160,7 +167,7 @@ public class TCPClientHandler implements ClientHandler {
             clientHistogram.add(histogram);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            System.err.println("Threat interrupted while adding histogram in TCPClientHandler");
+            System.err.println("TCPClientHandler: Threat interrupted while adding histogram in TCPClientHandler");
         } finally {
             clientHistogramLock.release();
         }
@@ -173,7 +180,7 @@ public class TCPClientHandler implements ClientHandler {
             currentHistogram = clientHistogram;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            System.err.println("Threat interrupted while getting histogram in TCPClientHandler");
+            System.err.println("TCPClientHandler: Threat interrupted while getting histogram in TCPClientHandler");
         } finally {
             clientHistogramLock.release();
         }
@@ -181,7 +188,6 @@ public class TCPClientHandler implements ClientHandler {
     }
 
     public void shutdownClientHandler() {
-        this.isRunning.set(false);
 
         executor.shutdown();
         try {
@@ -189,7 +195,7 @@ public class TCPClientHandler implements ClientHandler {
                 executor.shutdownNow();
             }
             if (!executor.awaitTermination(60, TimeUnit.SECONDS)) {
-                System.err.println("Executor did not terminate");
+                System.err.println("TCPClientHandler: Executor did not terminate");
             }
         } catch (InterruptedException e) {
             executor.shutdownNow();

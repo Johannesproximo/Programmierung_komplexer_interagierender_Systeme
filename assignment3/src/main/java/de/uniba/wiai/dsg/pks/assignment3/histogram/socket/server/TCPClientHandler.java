@@ -7,6 +7,9 @@ import de.uniba.wiai.dsg.pks.assignment3.histogram.socket.shared.TerminateConnec
 
 public class TCPClientHandler implements ClientHandler {
 
+	//One solution: Producer-Consumer-Paradigma, set role of client in constructor {consumer, producer}
+	// in each run-invocation first role is checked: if producer {wait for client-request} else {process Messages in pipeline}
+
 	@Override
 	public void run() {
 		// TODO implement me

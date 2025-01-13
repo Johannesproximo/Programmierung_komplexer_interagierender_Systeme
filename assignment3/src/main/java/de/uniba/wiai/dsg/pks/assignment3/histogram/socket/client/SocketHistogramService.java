@@ -82,12 +82,11 @@ public class SocketHistogramService implements HistogramService {
 
 				try {
 					Object receivedMessage = futureMessage.get(1000, TimeUnit.MILLISECONDS);
-					if (receivedMessage instanceof ReturnResult){
-						ReturnResult returnedResult = (ReturnResult) receivedMessage;
-						cummulatedHistogram = returnedResult.getCummulatedHistogram();
+					if (receivedMessage instanceof ReturnResult returnedResult){
+                        cummulatedHistogram = returnedResult.getCummulatedHistogram();
 					}
 					else if (receivedMessage instanceof TerminateConnection){
-						throw new HistogramServiceException("Server terminated Exception");
+						throw new HistogramServiceException("Server sent Termination-Signal");
 					}
 					else{
 						throw new HistogramServiceException("Unexpected message from server");
@@ -100,7 +99,9 @@ public class SocketHistogramService implements HistogramService {
 					throw new HistogramServiceException("Exception occurred during waiting on server-response.", exc);
 				}
 
-
+				TerminateConnection terminateConnection = new TerminateConnection("Normal client shutdown");
+				objectOutputStream.writeObject(terminateConnection);
+				objectOutputStream.flush();
 			}
 			catch(IOException exc){
 				throw new HistogramServiceException("Failure when opening Input-/Outputstream.", exc);

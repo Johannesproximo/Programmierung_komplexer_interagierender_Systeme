@@ -17,7 +17,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.RecursiveTask;
 
 public class ForkJoinDirectoryTaskRecursive extends RecursiveTask<Histogram> {
-    private final transient Path currentDirectory;
+    private final Path currentDirectory;
     private final String fileExtension;
     private final Histogram currentHistogram = new Histogram();
     private final transient BlockingQueue<PrintMessage> consolePrintQueue;

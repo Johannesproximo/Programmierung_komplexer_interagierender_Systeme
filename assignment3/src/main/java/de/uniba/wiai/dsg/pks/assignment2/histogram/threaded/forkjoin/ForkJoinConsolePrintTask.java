@@ -9,7 +9,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.RecursiveAction;
 
 public class ForkJoinConsolePrintTask extends RecursiveAction {
-    private final transient BlockingQueue<PrintMessage> printQueue;
+    private final BlockingQueue<PrintMessage> printQueue;
     private final Histogram generalPrintHistogram = new Histogram();
     private Integer commandLineNumber = 1;
 

@@ -15,37 +15,31 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;
 
+import static de.uniba.wiai.dsg.pks.assignment.helpers.ConsolePrint.printProcessedDirectory;
+
 
 @ThreadSafe
-public class DirectoryThread extends Thread {
-    @GuardedBy(value = "BlockingQueue")
-    private final BlockingQueue<Object> printQueue;
-
-    @GuardedBy(value = "final")
+public class HighlevelDirectoryThread extends Thread {
     private final Path currentDirectory;
-    @GuardedBy(value = "final")
     private final String fileExtension;
+    private final HighlevelHistogramService highlevelHistogramService;
 
 
-    private final Histogram directoryHistogram = new Histogram();
-
-
-    public DirectoryThread(BlockingQueue<Object> printQueue, Path currentDirectory, String fileExtension) {
-        super("DictionaryThread");
-
-        this.printQueue = printQueue;
-
+    public HighlevelDirectoryThread(Path currentDirectory, String fileExtension, HighlevelHistogramService highlevelHistogramService) {
         this.currentDirectory = currentDirectory;
         this.fileExtension = fileExtension;
+        this.highlevelHistogramService = highlevelHistogramService;
     }
 
     @Override
     public void run() {
+        Histogram directoryHistogram = new Histogram();
+
         try (DirectoryStream<Path> stream = Files.newDirectoryStream(currentDirectory)) {
             for (Path file : stream) {
 
                 if (Thread.currentThread().isInterrupted()) {
-                    return;
+                    throw new InterruptedException("HighlevelDirectoryThread: Interrupted while analysing Directory " + currentDirectory);
                 }
 
                 if (Files.isDirectory(file)) {
@@ -59,27 +53,27 @@ public class DirectoryThread extends Thread {
                     directoryHistogram.updateHistogram(
                             distributionInFile, 1, 1,
                             0, linesInFile.size());
+                    highlevelHistogramService.printToConsole(PrintType.File, file, null);
 
-                    PrintMessage messageParameter = new PrintMessage(PrintType.File, file, null);
-                    printQueue.put(messageParameter);
                 } else {
                     directoryHistogram.updateHistogram(
                             null, 1, 0,
                             0, 0);
-
-                    PrintMessage messageParameter = new PrintMessage(PrintType.File, file, null);
-                    printQueue.put(messageParameter);
+                    highlevelHistogramService.printToConsole(PrintType.File, file, null);
                 }
 
             }
             directoryHistogram.updateHistogram(null, 0,
                     0, 1, 0);
+            highlevelHistogramService.addHistogramAndPrintToConsoleThreadSave(PrintType.Directory, currentDirectory, directoryHistogram);
 
-            PrintMessage messageParameter = new PrintMessage(PrintType.Directory, currentDirectory, directoryHistogram);
-            printQueue.put(messageParameter);
-
-        } catch (IOException | InterruptedException exc) {
+        } catch (IOException e) {
             Thread.currentThread().interrupt();
+            System.err.println("HighlevelDirectoryThread: IOExeption while analysing Directory " + currentDirectory + ": " + e );
+
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            System.err.println("HighlevelDirectoryThread: Interrupted while analysing Directory " + currentDirectory + ": " + e );
         }
     }
 }

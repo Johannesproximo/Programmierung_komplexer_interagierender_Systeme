@@ -35,6 +35,7 @@ public class LowLevelMasterThread extends Thread{
                 Thread thread=new LowLevelVerzeichnisThread(storage,currentDirectory,fileExtension);
                 thread.start();
                 threads.add(thread);
+
                 try(DirectoryStream<Path> stream = Files.newDirectoryStream(currentDirectory)) {
 
                     for (Path file : stream) {

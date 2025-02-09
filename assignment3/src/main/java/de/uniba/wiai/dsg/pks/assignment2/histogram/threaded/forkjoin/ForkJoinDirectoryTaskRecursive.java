@@ -1,10 +1,12 @@
 package de.uniba.wiai.dsg.pks.assignment2.histogram.threaded.forkjoin;
 
+import de.uniba.wiai.dsg.pks.assignment.model.Histogram;
+import de.uniba.wiai.dsg.pks.assignment.model.HistogramServiceException;
 import de.uniba.wiai.dsg.pks.assignment.helpers.DistributionCalculator;
 import de.uniba.wiai.dsg.pks.assignment.helpers.PrintMessage;
 import de.uniba.wiai.dsg.pks.assignment.helpers.PrintType;
-import de.uniba.wiai.dsg.pks.assignment.model.Histogram;
-import de.uniba.wiai.dsg.pks.assignment.model.HistogramServiceException;
+import net.jcip.annotations.GuardedBy;
+import net.jcip.annotations.ThreadSafe;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -16,11 +18,17 @@ import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.RecursiveTask;
 
+@ThreadSafe
 public class ForkJoinDirectoryTaskRecursive extends RecursiveTask<Histogram> {
-    private final Path currentDirectory;
-    private final String fileExtension;
-    private final Histogram currentHistogram = new Histogram();
+    @GuardedBy(value="BlockingQueue")
     private final transient BlockingQueue<PrintMessage> consolePrintQueue;
+    @GuardedBy(value="final")
+    private final transient Path currentDirectory;
+    @GuardedBy(value="final")
+    private final String fileExtension;
+    @GuardedBy(value="final")
+    private final Histogram currentHistogram = new Histogram();
+
 
     public ForkJoinDirectoryTaskRecursive(Path currentDirectory, String fileExtension, BlockingQueue<PrintMessage> consolePrintQueue) {
         this.currentDirectory = currentDirectory;
@@ -34,7 +42,7 @@ public class ForkJoinDirectoryTaskRecursive extends RecursiveTask<Histogram> {
             LinkedList<ForkJoinDirectoryTaskRecursive> rekursiveTasks = getRekursiveTasksOutOfCurrentDirectory();
 
             if (rekursiveTasks.isEmpty()) {
-                return currentHistogram;
+                return getHistogram();
             } else {
                 invokeAll(rekursiveTasks);
 
@@ -52,12 +60,12 @@ public class ForkJoinDirectoryTaskRecursive extends RecursiveTask<Histogram> {
                         throw new HistogramServiceException("Error while joining results", e);
                     }
                 }
-                return currentHistogram;
+                return getHistogram();
             }
 
         } catch (HistogramServiceException e) {
             Thread.currentThread().interrupt();
-            return currentHistogram;
+            throw new RuntimeException("Exception in RecursiveTask" + e);
         }
     }
 
@@ -111,5 +119,11 @@ public class ForkJoinDirectoryTaskRecursive extends RecursiveTask<Histogram> {
             throw new HistogramServiceException("Interruption by task search in current directory" + e);
         }
         return rekursiveTasks;
+    }
+
+    private Histogram getHistogram(){
+        Histogram copyHistogram = new Histogram();
+        copyHistogram.add(currentHistogram);
+        return copyHistogram;
     }
 }

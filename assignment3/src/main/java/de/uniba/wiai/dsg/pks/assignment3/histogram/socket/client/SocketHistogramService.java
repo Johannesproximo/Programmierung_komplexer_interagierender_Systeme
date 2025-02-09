@@ -37,31 +37,6 @@ public class SocketHistogramService implements HistogramService {
         address = new InetSocketAddress(hostname, port);
     }
 
-    private static Path getValidDirectoryPath(String rootDirectory) throws HistogramServiceException {
-        Objects.requireNonNull(rootDirectory, "Root directory should not be null");
-        Path pathOfRootDirectory;
-        try {
-            pathOfRootDirectory = Path.of(rootDirectory);
-        } catch (InvalidPathException e) {
-            throw new HistogramServiceException("Invalid root directory path: " + rootDirectory, e);
-        }
-
-        if (Files.notExists(pathOfRootDirectory) || !Files.isDirectory(pathOfRootDirectory)) {
-            throw new HistogramServiceException("Root directory does not exist or is not a directory: " + rootDirectory);
-        }
-        return pathOfRootDirectory;
-    }
-
-    private void connectToServer(SocketAddress serverAddress) throws IOException{
-            Socket server = new Socket();
-            server.connect(serverAddress);
-            TCPServerConnection serverConnection = new TCPServerConnection(server, this.messageQueueToServer);
-
-            this.executor = Executors.newSingleThreadExecutor();
-            resultHistogramServer = executor.submit(serverConnection);
-
-    }
-
     @Override
     public Histogram calculateHistogram(String rootDirectory,
                                         String fileExtension) throws HistogramServiceException {
@@ -96,6 +71,33 @@ public class SocketHistogramService implements HistogramService {
         }
 
     }
+
+    private static Path getValidDirectoryPath(String rootDirectory) throws HistogramServiceException {
+        Objects.requireNonNull(rootDirectory, "Root directory should not be null");
+        Path pathOfRootDirectory;
+        try {
+            pathOfRootDirectory = Path.of(rootDirectory);
+        } catch (InvalidPathException e) {
+            throw new HistogramServiceException("Invalid root directory path: " + rootDirectory, e);
+        }
+
+        if (Files.notExists(pathOfRootDirectory) || !Files.isDirectory(pathOfRootDirectory)) {
+            throw new HistogramServiceException("Root directory does not exist or is not a directory: " + rootDirectory);
+        }
+        return pathOfRootDirectory;
+    }
+
+    private void connectToServer(SocketAddress serverAddress) throws IOException{
+            Socket server = new Socket();
+            server.connect(serverAddress);
+            TCPServerConnection serverConnection = new TCPServerConnection(server, this.messageQueueToServer);
+
+            this.executor = Executors.newSingleThreadExecutor();
+            resultHistogramServer = executor.submit(serverConnection);
+
+    }
+
+
 
     private void addDirectoryPathsToMessageQueue(String fileExtension,
                                                  Queue<Path> detectedDirectories) throws HistogramServiceException {

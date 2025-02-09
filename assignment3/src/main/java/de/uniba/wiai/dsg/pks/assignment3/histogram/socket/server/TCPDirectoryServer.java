@@ -40,6 +40,27 @@ public class TCPDirectoryServer implements DirectoryServer {
     }
 
     @Override
+    public void run() {
+        try {
+            this.serverSocket.setSoTimeout(1000);
+        }catch(SocketException exc){
+            this.isRunning.set(false);
+            System.out.println("TCPDirectoryServer: Return from TCPDirectoryServer-Thread");
+            return;
+        }
+
+        while (isRunning.get()) {
+            try {
+                connect(serverSocket.accept());
+            } catch (SocketTimeoutException e) {
+                // swallow Exception after 1000 ms waiting if no connection was established
+            } catch(IOException e){
+                this.isRunning.set(false);
+            }
+        }
+    }
+
+    @Override
     public void disconnect(ClientHandler clientHandler) {
         if (connectedClients.remove(clientHandler)) {
             System.out.println("TCPDirectoryServer: TCPClientHandler removed - " + clientHandler);
@@ -72,27 +93,6 @@ public class TCPDirectoryServer implements DirectoryServer {
             executor.shutdownNow();
             Thread.currentThread().interrupt();
             throw new DirectoryServerException("TCPDirectoryServer: interrupted while shutdown executor", e);
-        }
-    }
-
-    @Override
-    public void run() {
-        try {
-            this.serverSocket.setSoTimeout(1000);
-        }catch(SocketException exc){
-            this.isRunning.set(false);
-            System.out.println("TCPDirectoryServer: Return from TCPDirectoryServer-Thread");
-            return;
-        }
-
-        while (isRunning.get()) {
-            try {
-                connect(serverSocket.accept());
-            } catch (SocketTimeoutException e) {
-                // swallow Exception after 1000 ms waiting if no connection was established
-            } catch(IOException e){
-                this.isRunning.set(false);
-            }
         }
     }
 

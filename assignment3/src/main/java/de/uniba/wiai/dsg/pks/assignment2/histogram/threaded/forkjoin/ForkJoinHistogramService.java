@@ -21,21 +21,6 @@ public class ForkJoinHistogramService implements HistogramService {
         // but you can add code below
     }
 
-    private static Path getValidDirectoryPath(String rootDirectory) throws HistogramServiceException {
-        Objects.requireNonNull(rootDirectory, "Root directory should not be null");
-        Path pathOfRootDirectory;
-        try {
-            pathOfRootDirectory = Path.of(rootDirectory);
-        } catch (InvalidPathException e) {
-            throw new HistogramServiceException("Invalid root directory path: " + rootDirectory, e);
-        }
-
-        if (Files.notExists(pathOfRootDirectory) || !Files.isDirectory(pathOfRootDirectory)) {
-            throw new HistogramServiceException("Root directory does not exist or is not a directory: " + rootDirectory);
-        }
-        return pathOfRootDirectory;
-    }
-
     @Override
     public Histogram calculateHistogram(String rootDirectory, String fileExtension) throws HistogramServiceException {
         // check input arguments - for example check for Null or existence of path etc.
@@ -45,7 +30,7 @@ public class ForkJoinHistogramService implements HistogramService {
         // create BlockingQueue for sharing Information between Tasks
         BlockingQueue<PrintMessage> consolePrintQueue = new LinkedBlockingQueue<>();
 
-		// create Tasks
+        // create Tasks
         ForkJoinDirectoryTaskRecursive rootDirectoryTask = new ForkJoinDirectoryTaskRecursive(rootDirectoryPath, fileExtension, consolePrintQueue);
         ForkJoinConsolePrintTask printTask = new ForkJoinConsolePrintTask(consolePrintQueue);
 
@@ -86,6 +71,21 @@ public class ForkJoinHistogramService implements HistogramService {
         }finally{
             shutdownAndAwaitTermination(pool);
         }
+    }
+
+    private static Path getValidDirectoryPath(String rootDirectory) throws HistogramServiceException {
+        Objects.requireNonNull(rootDirectory, "Root directory should not be null");
+        Path pathOfRootDirectory;
+        try {
+            pathOfRootDirectory = Path.of(rootDirectory);
+        } catch (InvalidPathException e) {
+            throw new HistogramServiceException("Invalid root directory path: " + rootDirectory, e);
+        }
+
+        if (Files.notExists(pathOfRootDirectory) || !Files.isDirectory(pathOfRootDirectory)) {
+            throw new HistogramServiceException("Root directory does not exist or is not a directory: " + rootDirectory);
+        }
+        return pathOfRootDirectory;
     }
 
     void shutdownAndAwaitTermination(ForkJoinPool pool){

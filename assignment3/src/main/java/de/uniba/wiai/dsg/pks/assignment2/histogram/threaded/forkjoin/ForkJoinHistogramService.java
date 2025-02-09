@@ -44,20 +44,8 @@ public class ForkJoinHistogramService implements HistogramService {
             // create and add Final PrintMessage as signal to terminate printTask
             consolePrintQueue.add(new PrintMessage(PrintType.Final, null, null));
 
-            // Prevents the erroneous UI output -> success (Interrupted),
-            // which occurs when the resultHistogram is already returned (Success),
-            // but the PrintTask is still working and is terminated by an interrupt (HistogramServiceException).
-            // while ( !consolePrintQueue.isEmpty() ) {
-            //    Thread.currentThread().sleep(50);
-            // }
 
-            pool.shutdown();
-            if (!pool.awaitTermination(60, TimeUnit.SECONDS)) {
-                pool.shutdownNow(); // Cancel currently executing tasks
-                // Wait a while for tasks to respond to being cancelled
-                if (!pool.awaitTermination(60, TimeUnit.SECONDS))
-                    System.err.println("Pool did not terminate");
-            }
+
             return resultHistogram;
 
         } catch ( InterruptedException e) {
@@ -89,15 +77,15 @@ public class ForkJoinHistogramService implements HistogramService {
     }
 
     void shutdownAndAwaitTermination(ForkJoinPool pool){
-        // pool.shutdown(); // Disable new tasks from being submitted
+        pool.shutdown(); // Disable new tasks from being submitted
         try {
             // Wait a while for existing tasks to terminate
-            // if (!pool.awaitTermination(60, TimeUnit.SECONDS)) {
+            if (!pool.awaitTermination(200, TimeUnit.MILLISECONDS)) {
                 pool.shutdownNow(); // Cancel currently executing tasks
                 // Wait a while for tasks to respond to being cancelled
-                if (!pool.awaitTermination(60, TimeUnit.SECONDS))
+                if (!pool.awaitTermination(200, TimeUnit.MILLISECONDS))
                     System.err.println("Pool did not terminate");
-            // }
+            }
         } catch (InterruptedException ex) {
             // (Re-)Cancel if current thread also interrupted
             pool.shutdownNow();

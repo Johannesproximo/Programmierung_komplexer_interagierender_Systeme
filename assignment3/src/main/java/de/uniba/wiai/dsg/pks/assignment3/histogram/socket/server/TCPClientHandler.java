@@ -124,6 +124,7 @@ public class TCPClientHandler implements ClientHandler {
         // If Histogram available in catch -> just update clientHistogram
         if (optionalHistogram.isPresent()) {
             addHistogramThreadSave(optionalHistogram.get());
+            return;
         }
 
         // If Histogram not in catch -> calculate Histogram -> put in catch -> update clintHistogram

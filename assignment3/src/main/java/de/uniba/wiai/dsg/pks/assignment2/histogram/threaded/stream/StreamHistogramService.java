@@ -71,7 +71,7 @@ public class StreamHistogramService implements HistogramService {
 			result=list.stream()
 					.filter(f->!Thread.currentThread().isInterrupted())
 					.parallel()
-					//.filter(f->f.getFileName().toString().endsWith(fileExtension))
+					.filter(f->f.getFileName().toString().endsWith(fileExtension))
 					.map(f->makeFileIntoHistogram(f,fileExtension,blockingQueue))
 					.reduce((h1,h2)-> {if (h1==null){return h2;}h1.add(h2);return h1;});
 		}

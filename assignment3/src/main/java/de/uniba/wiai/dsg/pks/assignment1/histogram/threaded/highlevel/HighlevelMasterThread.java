@@ -29,6 +29,47 @@ public class HighlevelMasterThread extends Thread {
         this.highlevelHistogramService = highlevelHistogramService;
     }
 
+    @Override
+    public void run() {
+        LinkedList<Thread> directoryThreads = new LinkedList<>();
+        Queue<Path> temporaryDirectoryQueue = new LinkedList<>();
+        int aliveThreads;
+
+        try {
+            temporaryDirectoryQueue.add(rootDirectory);
+
+            while (!temporaryDirectoryQueue.isEmpty()) {
+                if (Thread.currentThread().isInterrupted()) {
+                    throw new HistogramServiceException("HighlevelMasterThread: Was interrupted while running");
+                }
+                aliveThreads = getAliveThreads(directoryThreads);
+                if (aliveThreads < 20) {
+                    // creates New Thread for polling directory in temporaryDirectoryQueue
+                    Path currentDirectory = temporaryDirectoryQueue.poll();
+                    HighlevelDirectoryThread highlevelDirectoryThread = new HighlevelDirectoryThread(currentDirectory, fileExtension, this.highlevelHistogramService);
+                    highlevelDirectoryThread.start();
+                    directoryThreads.add(highlevelDirectoryThread);
+
+                    scanForDirectory(currentDirectory, temporaryDirectoryQueue);
+                }
+            }
+
+        } catch (HistogramServiceException e) {
+            Thread.currentThread().interrupt();
+            for (Thread directoryThreadToInterrupt : directoryThreads) {
+                directoryThreadToInterrupt.interrupt();
+            }
+        } finally {
+            shutdownDirectoryThreads(directoryThreads);
+
+            // check if an Exception occur in HighlevelDirectoryThread
+            if(wasAnyThreadInterrupted(directoryThreads)){
+                Thread.currentThread().interrupt();
+                System.err.println("HighlevelMasterThread: A HighlevelDirectoryThread was interrupted while processing a Directory");
+            }
+        }
+    }
+
     private static void shutdownDirectoryThreads(LinkedList<Thread> runningDirectoryThreads) {
         try {
             for (Thread directoryThreadToJoin : runningDirectoryThreads) {
@@ -65,47 +106,6 @@ public class HighlevelMasterThread extends Thread {
             throw new HistogramServiceException("HighlevelMasterThread: Root directory does not exist or is not a directory: " + rootDirectory);
         }
         return rootDirectoryToProve;
-    }
-
-    @Override
-    public void run() {
-        LinkedList<Thread> directoryThreads = new LinkedList<>();
-        Queue<Path> temporaryDirectoryQueue = new LinkedList<>();
-        int aliveThreads;
-
-        try {
-            temporaryDirectoryQueue.add(rootDirectory);
-
-            while (!temporaryDirectoryQueue.isEmpty()) {
-                if (Thread.currentThread().isInterrupted()) {
-                    throw new HistogramServiceException("HighlevelMasterThread: Was interrupted while running");
-                }
-                aliveThreads = getAliveThreads(directoryThreads);
-                if (aliveThreads < 20) {
-                    // creates New Thread for polling directory in temporaryDirectoryQueue
-                    Path currentDirectory = temporaryDirectoryQueue.poll();
-                    HighlevelDirectoryThread highlevelDirectoryThread = new HighlevelDirectoryThread(currentDirectory, fileExtension, this.highlevelHistogramService);
-                    highlevelDirectoryThread.start();
-                    directoryThreads.add(highlevelDirectoryThread);
-
-                    scanForDirectory(currentDirectory, temporaryDirectoryQueue);
-                }
-            }
-
-        } catch (HistogramServiceException e) {
-            Thread.currentThread().interrupt();
-            for (Thread directoryThreadToInterrupt : directoryThreads) {
-                directoryThreadToInterrupt.interrupt();
-            }
-        } finally {
-            shutdownDirectoryThreads(directoryThreads);
-            
-            // check if an Exception occur in HighlevelDirectoryThread 
-            if(wasAnyThreadInterrupted(directoryThreads)){
-                Thread.currentThread().interrupt();
-                System.err.println("HighlevelMasterThread: A HighlevelDirectoryThread was interrupted while processing a Directory");
-            }
-        }
     }
 
     private void scanForDirectory(Path currentDirectory, Queue<Path> directoryQueue) throws HistogramServiceException {

@@ -1,5 +1,5 @@
 # 🎓 Gruppe1
-Das Repository enthält die Assignments der Gruppe1 (group1). Alle Teilnehmer der Gruppe sind/Waren Studierende an der [Universität Bamberg](https://www.uni-bamberg.de/).
+Das Repository enthält die Assignments der Gruppe1 (group1). Alle Teilnehmer der Gruppe1 sind/waren Studierende an der [Universität Bamberg](https://www.uni-bamberg.de/).
 
 * **Alexander Fröhling**
     * Email: [alexander.froehling@stud.uni-bamberg.de]()
